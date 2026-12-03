@@ -1,0 +1,3506 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SGQ - Lista Mestra de Documentos e Registros (ISO 9001:2015)</title>
+    <style>
+        /* ==========================================================================
+           1. VARIÁVEIS DE TEMA (CLARO / ESCURO) & TOKENS CORPORATIVOS
+           ========================================================================== */
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --primary-soft: #eff6ff;
+            --primary-border: #bfdbfe;
+
+            --bg-app: #f1f5f9;
+            --bg-surface: #ffffff;
+            --bg-surface-alt: #f8fafc;
+            --bg-hover: #f1f5f9;
+
+            --text-primary: #0f172a;
+            --text-secondary: #334155;
+            --text-muted: #64748b;
+
+            --border-color: #e2e8f0;
+            --border-input: #cbd5e1;
+
+            --sidebar-bg: #0f172a;
+            --sidebar-border: #1e293b;
+            --sidebar-text: #cbd5e1;
+            --sidebar-muted: #94a3b8;
+            --sidebar-hover: rgba(255, 255, 255, 0.08);
+            --sidebar-active: #2563eb;
+            --sidebar-width: 256px;
+            --sidebar-collapsed-width: 72px;
+
+            --success-bg: #dcfce7;
+            --success-text: #166534;
+            --success-border: #86efac;
+
+            --warning-bg: #fef3c7;
+            --warning-text: #92400e;
+            --warning-border: #fcd34d;
+
+            --danger-bg: #fee2e2;
+            --danger-text: #991b1b;
+            --danger-border: #fca5a5;
+
+            --neutral-bg: #f1f5f9;
+            --neutral-text: #475569;
+            --neutral-border: #cbd5e1;
+
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+            --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+            --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+            --shadow-lg: 0 20px 25px -5px rgba(15, 23, 42, 0.15), 0 8px 10px -6px rgba(15, 23, 42, 0.1);
+            --transition: 0.2s ease;
+        }
+
+        [data-theme="dark"] {
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --primary-soft: rgba(59, 130, 246, 0.16);
+            --primary-border: rgba(59, 130, 246, 0.35);
+
+            --bg-app: #090d16;
+            --bg-surface: #111827;
+            --bg-surface-alt: #1e293b;
+            --bg-hover: #1f2937;
+
+            --text-primary: #f8fafc;
+            --text-secondary: #e2e8f0;
+            --text-muted: #94a3b8;
+
+            --border-color: #1f2937;
+            --border-input: #374151;
+
+            --sidebar-bg: #060911;
+            --sidebar-border: #1e293b;
+            --sidebar-text: #cbd5e1;
+            --sidebar-muted: #64748b;
+            --sidebar-hover: rgba(255, 255, 255, 0.07);
+            --sidebar-active: #2563eb;
+
+            --success-bg: rgba(22, 101, 52, 0.28);
+            --success-text: #86efac;
+            --success-border: rgba(134, 239, 172, 0.35);
+
+            --warning-bg: rgba(146, 64, 14, 0.28);
+            --warning-text: #fcd34d;
+            --warning-border: rgba(252, 211, 77, 0.35);
+
+            --danger-bg: rgba(153, 27, 27, 0.28);
+            --danger-text: #fca5a5;
+            --danger-border: rgba(252, 165, 165, 0.35);
+
+            --neutral-bg: #1e293b;
+            --neutral-text: #cbd5e1;
+            --neutral-border: #334155;
+        }
+
+        /* ==========================================================================
+           2. RESET GLOBAL & CONTENÇÃO RIGOROSA DE SVG
+           ========================================================================== */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-app);
+            color: var(--text-secondary);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Proteção crítica contra ícones SVG gigantes em qualquer contexto */
+        svg {
+            display: block;
+            width: 18px;
+            height: 18px;
+            min-width: 14px;
+            min-height: 14px;
+            max-width: 48px;
+            max-height: 48px;
+            flex-shrink: 0;
+        }
+
+        .svg-16 { width: 16px; height: 16px; }
+        .svg-18 { width: 18px; height: 18px; }
+        .svg-20 { width: 20px; height: 20px; }
+        .svg-24 { width: 24px; height: 24px; }
+        .svg-36 { width: 36px; height: 36px; }
+
+        /* ==========================================================================
+           3. ESTRUTURA DO SHELL (SIDEBAR RETRÁTIL + CONTEÚDO PRINCIPAL)
+           ========================================================================== */
+        .app-shell {
+            display: flex;
+            min-height: 100vh;
+            width: 100%;
+            background-color: var(--bg-app);
+        }
+
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--sidebar-bg);
+            color: var(--sidebar-text);
+            border-right: 1px solid var(--sidebar-border);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            z-index: 50;
+            transition: width var(--transition), transform var(--transition);
+            overflow: hidden;
+        }
+
+        .app-shell.sidebar-collapsed .sidebar {
+            width: var(--sidebar-collapsed-width);
+        }
+
+        .sidebar-top {
+            min-height: 64px;
+            padding: 0.75rem 0.9rem;
+            border-bottom: 1px solid var(--sidebar-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .sidebar-brand-badge {
+            width: 34px;
+            height: 34px;
+            border-radius: var(--radius-sm);
+            background: var(--primary);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .sidebar-brand-text {
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .sidebar-brand-text strong {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #ffffff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .sidebar-brand-text span {
+            display: block;
+            font-size: 0.7rem;
+            color: var(--sidebar-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .app-shell.sidebar-collapsed .sidebar-brand-text,
+        .app-shell.sidebar-collapsed .nav-label,
+        .app-shell.sidebar-collapsed .nav-count,
+        .app-shell.sidebar-collapsed .nav-section-title,
+        .app-shell.sidebar-collapsed .sidebar-footer-text {
+            display: none;
+        }
+
+        .app-shell.sidebar-collapsed .sidebar-top {
+            justify-content: center;
+            padding: 0.75rem 0.5rem;
+        }
+
+        .app-shell.sidebar-collapsed .sidebar-brand {
+            display: none;
+        }
+
+        .sidebar-collapse-btn {
+            background: var(--sidebar-hover);
+            color: #e2e8f0;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: var(--radius-sm);
+            width: 32px;
+            height: 32px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: var(--transition);
+        }
+
+        .sidebar-collapse-btn:hover {
+            background: rgba(255, 255, 255, 0.16);
+            color: #ffffff;
+        }
+
+        .app-shell.sidebar-collapsed .sidebar-collapse-btn svg {
+            transform: rotate(180deg);
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            padding: 0.75rem 0.6rem;
+            overflow-y: auto;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .nav-section-title {
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--sidebar-muted);
+            padding: 0.75rem 0.65rem 0.25rem;
+            white-space: nowrap;
+        }
+
+        .nav-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.65rem;
+            padding: 0.65rem 0.7rem;
+            border-radius: var(--radius-sm);
+            border: none;
+            background: transparent;
+            color: var(--sidebar-text);
+            font-size: 0.88rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-align: left;
+            transition: var(--transition);
+            min-width: 0;
+        }
+
+        .app-shell.sidebar-collapsed .nav-btn {
+            justify-content: center;
+            padding: 0.65rem;
+        }
+
+        .nav-btn:hover {
+            background-color: var(--sidebar-hover);
+            color: #ffffff;
+        }
+
+        .nav-btn.active {
+            background-color: var(--sidebar-active);
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .nav-btn-left {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            min-width: 0;
+        }
+
+        .nav-label {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .nav-count {
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 0.1rem 0.45rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.14);
+            color: #f8fafc;
+            flex-shrink: 0;
+        }
+
+        .nav-btn.active .nav-count {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        .sidebar-footer {
+            padding: 0.75rem 0.9rem;
+            border-top: 1px solid var(--sidebar-border);
+            font-size: 0.73rem;
+            color: var(--sidebar-muted);
+        }
+
+        .sidebar-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            z-index: 45;
+        }
+
+        .sidebar-backdrop.open {
+            display: block;
+        }
+
+        /* ==========================================================================
+           4. ÁREA DIREITA (TOPBAR + MAIN + FOOTER)
+           ========================================================================== */
+        .main-shell {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            transition: margin-left var(--transition);
+        }
+
+        .app-shell.sidebar-collapsed .main-shell {
+            margin-left: var(--sidebar-collapsed-width);
+        }
+
+        .topbar {
+            min-height: 64px;
+            background-color: var(--bg-surface);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0.65rem 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            min-width: 0;
+            flex: 1 1 260px;
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            background: var(--bg-surface-alt);
+            color: var(--text-primary);
+            border: 1px solid var(--border-input);
+            border-radius: var(--radius-sm);
+            padding: 0.45rem;
+            cursor: pointer;
+        }
+
+        .topbar-titles {
+            min-width: 0;
+        }
+
+        .topbar-titles h1 {
+            font-size: 1.08rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.25;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .topbar-titles p {
+            font-size: 0.76rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            flex-wrap: wrap;
+        }
+
+        .topbar-sep {
+            width: 1px;
+            height: 22px;
+            background-color: var(--border-color);
+            margin: 0 0.15rem;
+        }
+
+        .content-area {
+            flex: 1;
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.25rem;
+            min-width: 0;
+        }
+
+        .page-view {
+            display: none;
+        }
+
+        .page-view.active {
+            display: block;
+        }
+
+        /* ==========================================================================
+           5. BOTÕES E CONTROLES DE FORMULÁRIO
+           ========================================================================== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            padding: 0.5rem 0.85rem;
+            font-size: 0.84rem;
+            font-weight: 600;
+            border-radius: var(--radius-sm);
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: var(--transition);
+            white-space: nowrap;
+            text-decoration: none;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-outline {
+            background-color: var(--bg-surface);
+            color: var(--text-secondary);
+            border-color: var(--border-input);
+        }
+
+        .btn-outline:hover {
+            background-color: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .btn-icon-only {
+            padding: 0.5rem;
+            background-color: var(--bg-surface);
+            color: var(--text-secondary);
+            border-color: var(--border-input);
+        }
+
+        .btn-icon-only:hover {
+            background-color: var(--bg-hover);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .btn-danger-soft {
+            background-color: var(--danger-bg);
+            color: var(--danger-text);
+            border-color: var(--danger-border);
+        }
+
+        .btn-danger-soft:hover {
+            filter: brightness(0.96);
+        }
+
+        .action-icon-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: var(--radius-sm);
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .action-icon-btn:hover {
+            background-color: var(--bg-hover);
+            color: var(--primary);
+            border-color: var(--border-color);
+        }
+
+        .action-icon-btn.danger:hover {
+            background-color: var(--danger-bg);
+            color: var(--danger-text);
+            border-color: var(--danger-border);
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            min-width: 0;
+        }
+
+        .form-group label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .req {
+            color: #dc2626;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.52rem 0.72rem;
+            font-size: 0.86rem;
+            font-family: inherit;
+            color: var(--text-primary);
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-input);
+            border-radius: var(--radius-sm);
+            transition: var(--transition);
+            min-width: 0;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-soft);
+        }
+
+        /* ==========================================================================
+           6. PAINEL DE EXPLICAÇÃO (DOCUMENTOS VS REGISTROS - ISO 9001)
+           ========================================================================== */
+        .guide-panel {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--primary);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 1.15rem;
+            overflow: hidden;
+        }
+
+        .guide-header {
+            padding: 0.75rem 1.1rem;
+            background-color: var(--bg-surface-alt);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .guide-title {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            min-width: 0;
+        }
+
+        .guide-title svg {
+            color: var(--primary);
+        }
+
+        .guide-toggle-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.32rem 0.7rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--primary);
+            background-color: var(--bg-surface);
+            border: 1px solid var(--primary-border);
+            border-radius: 999px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .guide-toggle-btn:hover {
+            background-color: var(--primary-soft);
+        }
+
+        .guide-chevron {
+            transition: transform var(--transition);
+        }
+
+        .guide-panel.is-hidden .guide-body {
+            display: none;
+        }
+
+        .guide-panel.is-hidden .guide-chevron {
+            transform: rotate(-90deg);
+        }
+
+        .guide-body {
+            padding: 1rem 1.1rem;
+            border-top: 1px solid var(--border-color);
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1rem;
+        }
+
+        .guide-card {
+            background-color: var(--bg-surface-alt);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 0.9rem 1rem;
+            min-width: 0;
+        }
+
+        .guide-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 0.45rem;
+        }
+
+        .guide-card-top h3 {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .guide-pill {
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 0.15rem 0.5rem;
+            border-radius: 999px;
+            background-color: var(--primary-soft);
+            color: var(--primary);
+        }
+
+        .guide-card p {
+            font-size: 0.83rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.45rem;
+        }
+
+        .guide-card ul {
+            list-style: disc;
+            padding-left: 1.1rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        /* ==========================================================================
+           7. CARDS KPI
+           ========================================================================== */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 0.9rem;
+            margin-bottom: 1.15rem;
+        }
+
+        .kpi-card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 1rem 1.1rem;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            min-width: 0;
+        }
+
+        .kpi-text {
+            min-width: 0;
+        }
+
+        .kpi-label {
+            display: block;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .kpi-value {
+            display: block;
+            font-size: 1.65rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            line-height: 1.1;
+        }
+
+        .kpi-sub {
+            display: block;
+            font-size: 0.74rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .kpi-icon-box {
+            width: 42px;
+            height: 42px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .kpi-icon-box.blue { background: var(--primary-soft); color: var(--primary); }
+        .kpi-icon-box.green { background: var(--success-bg); color: var(--success-text); }
+        .kpi-icon-box.amber { background: var(--warning-bg); color: var(--warning-text); }
+        .kpi-icon-box.neutral { background: var(--neutral-bg); color: var(--neutral-text); }
+
+        /* ==========================================================================
+           8. CAIXA DE TRABALHO, ABAS, FILTROS E TABELAS
+           ========================================================================== */
+        .panel-card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+            min-width: 0;
+        }
+
+        .panel-toolbar-top {
+            padding: 0.75rem 1.1rem;
+            border-bottom: 1px solid var(--border-color);
+            background-color: var(--bg-surface-alt);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .tabs-row {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.5rem 0.85rem;
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-input);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .tab-btn:hover {
+            background-color: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .tab-btn.active {
+            background-color: var(--primary);
+            color: #ffffff;
+            border-color: var(--primary);
+        }
+
+        .tab-pill-count {
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 0.08rem 0.45rem;
+            border-radius: 999px;
+            background-color: rgba(100, 116, 139, 0.16);
+            color: inherit;
+        }
+
+        .tab-btn.active .tab-pill-count {
+            background-color: rgba(255, 255, 255, 0.24);
+            color: #ffffff;
+        }
+
+        .filters-row {
+            padding: 0.85rem 1.1rem;
+            border-bottom: 1px solid var(--border-color);
+            display: grid;
+            grid-template-columns: minmax(220px, 2fr) repeat(2, minmax(150px, 1fr)) auto;
+            gap: 0.65rem;
+            align-items: center;
+        }
+
+        .search-box {
+            position: relative;
+            display: flex;
+            align-items: center;
+            min-width: 0;
+        }
+
+        .search-box svg {
+            position: absolute;
+            left: 0.7rem;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        .search-box .form-control {
+            padding-left: 2.25rem;
+        }
+
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.84rem;
+        }
+
+        thead th {
+            background-color: var(--bg-surface-alt);
+            color: var(--text-muted);
+            font-size: 0.73rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 0.7rem 0.9rem;
+            border-bottom: 1px solid var(--border-color);
+            white-space: nowrap;
+        }
+
+        tbody td {
+            padding: 0.75rem 0.9rem;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            vertical-align: middle;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        tbody tr:hover {
+            background-color: var(--bg-hover);
+        }
+
+        .code-badge {
+            display: inline-block;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.76rem;
+            font-weight: 700;
+            padding: 0.18rem 0.48rem;
+            border-radius: var(--radius-sm);
+            background-color: var(--primary-soft);
+            color: var(--primary);
+            border: 1px solid var(--primary-border);
+            white-space: nowrap;
+        }
+
+        .status-tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.2rem 0.55rem;
+            font-size: 0.73rem;
+            font-weight: 700;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+
+        .status-tag.vigente,
+        .status-tag.ativo {
+            background-color: var(--success-bg);
+            color: var(--success-text);
+            border-color: var(--success-border);
+        }
+
+        .status-tag.revisao {
+            background-color: var(--warning-bg);
+            color: var(--warning-text);
+            border-color: var(--warning-border);
+        }
+
+        .status-tag.obsoleto,
+        .status-tag.inativo {
+            background-color: var(--neutral-bg);
+            color: var(--neutral-text);
+            border-color: var(--neutral-border);
+        }
+
+        .overdue-tag {
+            display: inline-block;
+            margin-top: 0.2rem;
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.1rem 0.4rem;
+            border-radius: var(--radius-sm);
+            background-color: var(--danger-bg);
+            color: var(--danger-text);
+            border: 1px solid var(--danger-border);
+        }
+
+        .empty-box {
+            text-align: center;
+            padding: 2.5rem 1rem;
+            color: var(--text-muted);
+        }
+
+        .empty-box svg {
+            margin: 0 auto 0.6rem;
+            opacity: 0.6;
+        }
+
+        /* ==========================================================================
+           9. CONFIGURAÇÕES & RODAPÉ
+           ========================================================================== */
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+        }
+
+        .settings-card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 1.15rem;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+            min-width: 0;
+        }
+
+        .settings-card h3 {
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            padding-bottom: 0.55rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+        }
+
+        .app-footer {
+            background-color: var(--bg-surface);
+            border-top: 1px solid var(--border-color);
+            padding: 0.7rem 1.25rem;
+            font-size: 0.76rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        /* ==========================================================================
+           10. MODAIS, TELA DE SESSÃO ENCERRADA E TOASTS
+           ========================================================================== */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background-color: rgba(15, 23, 42, 0.58);
+            z-index: 80;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            overflow-y: auto;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-card {
+            background-color: var(--bg-surface);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 660px;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+        }
+
+        .modal-card.narrow {
+            max-width: 440px;
+        }
+
+        .modal-head {
+            padding: 0.9rem 1.2rem;
+            border-bottom: 1px solid var(--border-color);
+            background-color: var(--bg-surface-alt);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+
+        .modal-head h2 {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .modal-body {
+            padding: 1.15rem 1.2rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+        }
+
+        .form-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.85rem;
+        }
+
+        .col-span-2 {
+            grid-column: 1 / -1;
+        }
+
+        .modal-foot {
+            padding: 0.8rem 1.2rem;
+            border-top: 1px solid var(--border-color);
+            background-color: var(--bg-surface-alt);
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 0.55rem;
+        }
+
+        .session-lock-screen {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 120;
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+            align-items: center;
+            justify-content: center;
+            padding: 1.25rem;
+        }
+
+        .session-lock-screen.open {
+            display: flex;
+        }
+
+        .session-lock-card {
+            background-color: #ffffff;
+            color: #0f172a;
+            width: 100%;
+            max-width: 400px;
+            border-radius: var(--radius-lg);
+            padding: 2rem 1.75rem;
+            text-align: center;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .session-lock-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            background-color: #eff6ff;
+            color: #2563eb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 0.9rem;
+        }
+
+        .toast-stack {
+            position: fixed;
+            right: 1rem;
+            bottom: 1rem;
+            z-index: 150;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            max-width: 360px;
+        }
+
+        .toast-msg {
+            background-color: var(--sidebar-bg);
+            color: #ffffff;
+            border-left: 4px solid var(--primary);
+            padding: 0.7rem 0.95rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.83rem;
+            font-weight: 500;
+            box-shadow: var(--shadow-md);
+        }
+
+        .toast-msg.success { border-left-color: #22c55e; }
+        .toast-msg.warning { border-left-color: #f59e0b; }
+        .toast-msg.error   { border-left-color: #ef4444; }
+
+
+        .login-screen { display:none; position:fixed; inset:0; z-index:300; background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 100%); align-items:center; justify-content:center; padding:1rem; }
+        .login-screen.open { display:flex; }
+        .login-card { background:#fff; color:#0f172a; width:100%; max-width:420px; border-radius:14px; padding:2rem 1.75rem; box-shadow:0 20px 50px rgba(0,0,0,.35); }
+        .login-card h1 { font-size:1.3rem; text-align:center; }
+        .login-card .login-sub { text-align:center; color:#64748b; font-size:.85rem; margin:.3rem 0 1.2rem; }
+        .login-demo { background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:.7rem .9rem; font-size:.8rem; color:#1e3a8a; margin-top:1rem; line-height:1.6; }
+        .login-error { display:none; background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; border-radius:8px; padding:.6rem .8rem; font-size:.85rem; margin-bottom:.8rem; }
+        .login-error.show { display:block; }
+        .login-copy { text-align:center; font-size:.75rem; color:#94a3b8; margin-top:1.1rem; }
+        .user-chip { display:inline-flex; align-items:center; gap:.45rem; background:var(--bg-surface-alt); border:1px solid var(--border-color); border-radius:999px; padding:.3rem .3rem .3rem .7rem; font-size:.8rem; }
+        .role-badge { display:inline-block; padding:2px 9px; border-radius:999px; font-size:.75rem; font-weight:700; }
+        .role-master { background:#7c3aed; color:#fff; } .role-admin { background:#2563eb; color:#fff; } .role-user { background:#e2e8f0; color:#334155; }
+        .matrix-table { width:100%; border-collapse:collapse; font-size:.84rem; }
+        .matrix-table th, .matrix-table td { border:1px solid var(--border-color); padding:.55rem .6rem; text-align:left; }
+        .matrix-table th { background:var(--bg-surface-alt); color:var(--text-primary); }
+        .matrix-table td.num { text-align:center; font-size:1rem; }
+        .matrix-table tr td:first-child { font-weight:600; color:var(--text-primary); }
+        .perm-yes { color:#166534; } .perm-no { color:#cbd5e1; }
+        .matrix-check { width:19px; height:19px; accent-color:#2563eb; cursor:pointer; vertical-align:middle; }
+        .matrix-check:disabled { cursor:not-allowed; opacity:.55; }
+        .matrix-lock { font-size:.72rem; color:var(--text-muted); display:block; }
+        .sidebar-collapse-btn { display:none !important; }
+        .sidebar-mid-toggle { position:fixed; left:var(--sidebar-width); top:50%; transform:translateY(-50%); z-index:60; width:26px; height:64px; background:var(--primary); color:#fff; border:none; border-radius:0 10px 10px 0; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:2px 0 10px rgba(0,0,0,.25); transition:left var(--transition); }
+        .sidebar-mid-toggle:hover { background:#1d4ed8; }
+        .sidebar-mid-toggle svg { transition:transform var(--transition); }
+        .app-shell.sidebar-collapsed .sidebar-mid-toggle { left:var(--sidebar-collapsed-width); }
+        .app-shell.sidebar-collapsed .sidebar-mid-toggle svg { transform:rotate(180deg); }
+        @media (max-width: 900px) {
+            .sidebar-mid-toggle { left:0; }
+            .sidebar.mobile-open + .sidebar-mid-toggle { left:var(--sidebar-width); }
+            .app-shell.sidebar-collapsed .sidebar-mid-toggle { left:0; }
+            .app-shell.sidebar-collapsed .sidebar.mobile-open + .sidebar-mid-toggle { left:var(--sidebar-width); }
+        }
+        /* ==========================================================================
+           11. RESPONSIVIDADE & IMPRESSÃO
+           ========================================================================== */
+        @media (max-width: 900px) {
+            .sidebar {
+                transform: translateX(-100%);
+                width: var(--sidebar-width) !important;
+            }
+            .sidebar.mobile-open {
+                transform: translateX(0);
+            }
+            .sidebar-collapse-btn {
+                display: none;
+            }
+            .main-shell,
+            .app-shell.sidebar-collapsed .main-shell {
+                margin-left: 0;
+            }
+            .mobile-menu-btn {
+                display: inline-flex;
+            }
+            .guide-body {
+                grid-template-columns: 1fr;
+            }
+            .filters-row {
+                grid-template-columns: 1fr;
+            }
+            .form-grid-2 {
+                grid-template-columns: 1fr;
+            }
+            .col-span-2 {
+                grid-column: auto;
+            }
+        }
+
+        .print-only-header {
+            display: none;
+        }
+
+        /* ===== VISUALIZACAO DE IMPRESSAO (preview) ===== */
+        .print-preview-backdrop { position:fixed; inset:0; z-index:200; background:rgba(15,23,42,.55); display:none; align-items:flex-start; justify-content:center; padding:18px; overflow:auto; }
+        .print-preview-backdrop.open { display:flex; }
+        .print-preview { width:min(1120px,100%); background:#eef2f7; border-radius:14px; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,.35); }
+        .print-preview-toolbar { position:sticky; top:0; z-index:2; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; padding:12px 16px; background:#0f172a; color:#fff; }
+        .print-preview-toolbar strong { font-size:1rem; }
+        .print-preview-toolbar small { display:block; color:#cbd5e1; font-weight:400; }
+        .print-preview-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+        .print-preview-actions .btn { border-color:rgba(255,255,255,.25); color:#fff; background:transparent; }
+        .print-preview-actions .btn-primary { background:#2563eb; border-color:#2563eb; }
+        .print-preview-actions select { padding:8px 10px; border-radius:8px; border:1px solid rgba(255,255,255,.3); background:#1e293b; color:#fff; font:inherit; }
+        .print-preview-actions label { font-size:.82rem; color:#cbd5e1; display:flex; gap:6px; align-items:center; }
+        .print-sheet-wrap { padding:18px; display:flex; justify-content:center; }
+        .print-sheet { background:#fff; color:#0f172a; width:100%; max-width:1020px; min-height:700px; padding:28px 30px 22px; box-shadow:0 8px 30px rgba(0,0,0,.18); font-size:9.5pt; line-height:1.35; }
+        .print-sheet[data-orientation="portrait"] { max-width:760px; }
+        .print-sheet[data-scale="compact"] { font-size:8.5pt; }
+        .print-sheet[data-scale="compact"] .print-table th, .print-sheet[data-scale="compact"] .print-table td { padding:4px 5px; }
+        .print-report-head { border-bottom:3px solid #0f172a; padding-bottom:12px; margin-bottom:10px; display:flex; justify-content:space-between; gap:16px; align-items:flex-end; }
+        .print-report-head h2 { font-size:15pt; line-height:1.15; letter-spacing:.2px; text-transform:uppercase; }
+        .print-report-head .print-company { font-size:11pt; font-weight:700; color:#2563eb; text-transform:uppercase; letter-spacing:.4px; }
+        .print-report-head .print-sub { font-size:8.5pt; color:#475569; margin-top:3px; }
+        .print-report-meta { text-align:right; font-size:8.5pt; color:#334155; white-space:nowrap; }
+        .print-report-meta strong { color:#0f172a; }
+        .print-summary { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 12px; }
+        .print-summary span { border:1px solid #cbd5e1; border-radius:999px; padding:4px 10px; font-size:8.5pt; background:#f8fafc; }
+        .print-summary b { color:#0f172a; }
+        .print-table { width:100%; border-collapse:collapse; table-layout:fixed; }
+        .print-table th { background:#0f172a; color:#fff; text-align:left; font-size:8.5pt; text-transform:uppercase; letter-spacing:.3px; padding:7px 6px; border:1px solid #0f172a; }
+        .print-table td { padding:6px; border:1px solid #cbd5e1; vertical-align:top; word-wrap:break-word; overflow-wrap:anywhere; }
+        .print-table tbody tr:nth-child(even) td { background:#f8fafc; }
+        .print-table .num { text-align:center; }
+        .print-tag { display:inline-block; padding:2px 7px; border-radius:999px; font-size:8pt; font-weight:700; border:1px solid #cbd5e1; background:#f1f5f9; }
+        .print-foot { margin-top:14px; padding-top:10px; border-top:1px solid #cbd5e1; display:flex; justify-content:space-between; gap:16px; font-size:8.5pt; color:#475569; }
+        .print-sign { margin-top:26px; display:grid; grid-template-columns:1fr 1fr; gap:30px; font-size:8.5pt; color:#334155; }
+        .print-sign div { border-top:1px solid #0f172a; padding-top:6px; text-align:center; }
+        .print-empty { padding:22px; text-align:center; border:1px dashed #cbd5e1; color:#64748b; }
+        @media (max-width:640px){ .print-preview-backdrop{padding:8px;} .print-sheet{padding:18px 14px;} .print-report-head{flex-direction:column;align-items:flex-start;} .print-report-meta{text-align:left;} .print-sign{grid-template-columns:1fr;} }
+
+        @page { size: A4 landscape; margin: 12mm 10mm 14mm 10mm; }
+        @page :first { margin-top: 10mm; }
+        @media print {
+            html, body { background:#fff !important; }
+            body * { visibility:hidden; }
+            .print-preview-backdrop, .print-preview-backdrop * { visibility:visible; }
+            .print-preview-backdrop { position:absolute !important; inset:0; display:block !important; background:#fff !important; padding:0 !important; overflow:visible !important; }
+            .print-preview, .print-sheet-wrap { background:#fff !important; box-shadow:none !important; padding:0 !important; width:100% !important; max-width:none !important; border-radius:0 !important; }
+            .print-preview-toolbar, .print-preview-backdrop .no-print { display:none !important; }
+            .print-sheet { max-width:none !important; width:100% !important; min-height:0 !important; padding:0 !important; box-shadow:none !important; font-size:9pt; }
+            .print-sheet[data-orientation="portrait"] { max-width:none !important; }
+            .print-table { font-size:8.5pt; }
+            .print-table thead { display:table-header-group; }
+            .print-table tr, .print-table td, .print-table th { break-inside:avoid; page-break-inside:avoid; }
+            .print-foot, .print-sign { break-inside:avoid; }
+            .print-report-head { break-after:avoid; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="login-screen" id="loginScreen">
+      <div class="login-card">
+        <h1>🔐 SGQ • ISO 9001:2015</h1>
+        <p class="login-sub">Lista Mestra de Documentos e Registros<br><span id="loginCompany">Organização Modelo Ltda.</span></p>
+        <div class="login-error" id="loginError"></div>
+        <form onsubmit="doLogin(event)" style="display:flex;flex-direction:column;gap:.8rem;">
+          <div class="form-group"><label>Usuário</label><input type="text" id="loginUser" class="form-control" autocomplete="username" required placeholder="ex.: admin"></div>
+          <div class="form-group"><label>Senha</label><input type="password" id="loginPass" class="form-control" autocomplete="current-password" required placeholder="Sua senha"></div>
+          <button type="submit" class="btn btn-primary" style="padding:.7rem;">Entrar</button>
+        </form>
+        <div class="login-demo"><b>Acesso inicial (troque após o primeiro login):</b><br>Administrador — usuário: <b>admin</b> &nbsp; senha: <b>Admin@123</b> <b>(perfil completo)</b><br>Master — usuário: <b>master</b> &nbsp; senha: <b>Master@123</b><br>Usuário — usuário: <b>usuario</b> &nbsp; senha: <b>Usuario@123</b></div>
+        <p class="login-copy">© <span class="copyrightYear">2026</span> Partner Sistemas Modulares — Todos os direitos reservados.</p>
+      </div>
+    </div>
+
+
+    <div class="app-shell" id="appShell">
+        <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeMobileSidebar()"></div>
+
+        <!-- MENU LATERAL RETRÁTIL -->
+        <aside class="sidebar" id="sidebar" aria-label="Navegação lateral">
+            <div class="sidebar-top">
+                <div class="sidebar-brand">
+                    <div class="sidebar-brand-badge" aria-hidden="true">
+                        <svg class="svg-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <polyline points="9 15 11 17 15 13"></polyline>
+                        </svg>
+                    </div>
+                    <div class="sidebar-brand-text">
+                        <strong id="sidebarOrgTitle">SGQ • ISO 9001</strong>
+                        <span>Lista Mestra</span>
+                    </div>
+                </div>
+                <button type="button" class="sidebar-collapse-btn" id="btnCollapseSidebar" onclick="toggleSidebarCollapse()" title="Recolher ou expandir menu lateral" aria-label="Recolher ou expandir menu lateral">
+                    <svg class="svg-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <span class="nav-section-title">Principal</span>
+                <button type="button" class="nav-btn active" id="nav-master" onclick="switchPage('master')" title="Lista Mestra">
+                    <span class="nav-btn-left">
+                        <svg class="svg-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="8" y1="13" x2="16" y2="13"></line>
+                            <line x1="8" y1="17" x2="16" y2="17"></line>
+                        </svg>
+                        <span class="nav-label">Lista Mestra</span>
+                    </span>
+                    <span class="nav-count" id="navCountDocs">0</span>
+                </button>
+
+                <span class="nav-section-title">Cadastros</span>
+                <button type="button" class="nav-btn" id="nav-departments" onclick="switchPage('departments')" title="Departamentos">
+                    <span class="nav-btn-left">
+                        <svg class="svg-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="7" width="20" height="14" rx="2"></rect>
+                            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                        </svg>
+                        <span class="nav-label">Departamentos</span>
+                    </span>
+                    <span class="nav-count" id="navCountDepts">0</span>
+                </button>
+
+                <button type="button" class="nav-btn" id="nav-responsibles" onclick="switchPage('responsibles')" title="Responsáveis">
+                    <span class="nav-btn-left">
+                        <svg class="svg-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                        <span class="nav-label">Responsáveis</span>
+                    </span>
+                    <span class="nav-count" id="navCountResps">0</span>
+                </button>
+
+                <span class="nav-section-title">Acesso</span>
+                <button type="button" class="nav-btn" id="nav-users" onclick="switchPage('users')" title="Usuários e matriz de acesso">
+                    <span class="nav-btn-left">
+                        <svg class="svg-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+                        <span class="nav-label">Usuários e Acessos</span>
+                    </span>
+                </button>
+
+                <span class="nav-section-title">Sistema</span>
+                <button type="button" class="nav-btn" id="nav-settings" onclick="switchPage('settings')" title="Configurações">
+                    <span class="nav-btn-left">
+                        <svg class="svg-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                        </svg>
+                        <span class="nav-label">Configurações</span>
+                    </span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-footer-text">
+                    <strong>ISO 9001:2015</strong> • Armazenamento Local<br><span style="font-size:.7rem;">© <span class="copyrightYear">2026</span> Partner Sistemas Modulares.<br>Todos os direitos reservados.</span>
+                </div>
+            </div>
+        </aside>
+
+        <button type="button" class="sidebar-mid-toggle no-print" id="sidebarMidToggle" onclick="toggleSidebarCollapse()" title="Recolher / expandir menu" aria-label="Recolher ou expandir menu lateral">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </button>
+
+
+        <!-- ÁREA PRINCIPAL -->
+        <div class="main-shell">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" class="mobile-menu-btn" onclick="openMobileSidebar()" aria-label="Abrir menu">
+                        <svg class="svg-20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <line x1="3" y1="12" x2="21" y2="12"></line>
+                            <line x1="3" y1="18" x2="21" y2="18"></line>
+                        </svg>
+                    </button>
+                    <div class="topbar-titles">
+                        <h1 id="pageHeading">Lista Mestra de Documentos e Registros</h1>
+                        <p id="pageSubheading">Sistema de Gestão da Qualidade • Padrão ISO 9001:2015</p>
+                    </div>
+                </div>
+
+                <div class="topbar-right">
+                    <button type="button" class="btn btn-outline" onclick="exportCSV()" title="Exportar lista atual para CSV">
+                        <svg class="svg-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        <span>CSV</span>
+                    </button>
+
+                    <button type="button" class="btn btn-outline" onclick="openPrintPreview()" title="Visualizar relatório antes de imprimir">
+                        <svg class="svg-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                            <rect x="6" y="14" width="12" height="8"></rect>
+                        </svg>
+                        <span>Imprimir</span>
+                    </button>
+
+                    <span class="topbar-sep" aria-hidden="true"></span>
+
+                    <button type="button" class="btn btn-icon-only" id="btnFullscreen" onclick="toggleFullscreen()" title="Tela cheia" aria-label="Tela cheia">
+                        <svg id="fsExpandIcon" class="svg-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+                        </svg>
+                        <svg id="fsCompressIcon" class="svg-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;">
+                            <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"></path>
+                        </svg>
+                    </button>
+
+                    <button type="button" class="btn btn-icon-only" id="btnTheme" onclick="toggleTheme()" title="Alternar tema claro / escuro" aria-label="Alternar tema claro / escuro">
+                        <svg id="moonIcon" class="svg-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                        </svg>
+                        <svg id="sunIcon" class="svg-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;">
+                            <circle cx="12" cy="12" r="5"></circle>
+                            <line x1="12" y1="1" x2="12" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="23"></line>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                            <line x1="1" y1="12" x2="3" y2="12"></line>
+                            <line x1="21" y1="12" x2="23" y2="12"></line>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                        </svg>
+                    </button>
+
+                    
+                </div>
+            </header>
+
+            <main class="content-area">
+                <div class="print-only-header">
+                    <div>
+                        <strong id="printDocTitle" style="font-size: 1rem; display:block;">LISTA MESTRA DE DOCUMENTOS — ISO 9001:2015</strong>
+                        <span id="printCompanyLabel" style="font-size: 0.8rem;">SGQ</span>
+                    </div>
+                    <div style="text-align: right; font-size: 0.78rem;">
+                        <div>Emitido em: <span id="printTimestamp"></span></div>
+                    </div>
+                </div>
+
+                <!-- PÁGINA 1: LISTA MESTRA -->
+                <section id="view-master" class="page-view active">
+                    <!-- Painel de Explicação (Documentos x Registros) -->
+                    <div class="guide-panel" id="guidePanel">
+                        <div class="guide-header">
+                            <div class="guide-title">
+                                <svg class="svg-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <line x1="12" y1="16" x2="12" y2="12"></line>
+                                    <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                                </svg>
+                                <span>Diferença entre Documentos e Registros na ISO 9001:2015</span>
+                            </div>
+                            <button type="button" class="guide-toggle-btn" id="btnToggleGuide" onclick="toggleGuidePanel()" aria-expanded="true" aria-controls="guideBody">
+                                <span id="guideBtnLabel">Ocultar explicação</span>
+                                <svg class="svg-16 guide-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                    <polyline points="6 9 12 15 18 9"></polyline>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <div class="guide-body" id="guideBody">
+                            <div class="guide-card">
+                                <div class="guide-card-top">
+                                    <h3>Documentos</h3>
+                                    <span class="guide-pill">Informação Mantida • Como Fazer</span>
+                                </div>
+                                <p>Definem diretrizes, métodos e padrões de trabalho para executar os processos com conformidade.</p>
+                                <ul>
+                                    <li><strong>Ciclo de vida:</strong> Possuem revisão, aprovação, vigência e controle de alterações.</li>
+                                    <li><strong>Exemplos:</strong> Procedimentos (POP), Instruções de Trabalho (IT), Manuais, Políticas e formulários em branco.</li>
+                                </ul>
+                            </div>
+
+                            <div class="guide-card">
+                                <div class="guide-card-top">
+                                    <h3>Registros</h3>
+                                    <span class="guide-pill">Informação Retida • Evidência</span>
+                                </div>
+                                <p>Comprovam o que foi executado e evidenciam o atendimento aos requisitos do SGQ.</p>
+                                <ul>
+                                    <li><strong>Ciclo de vida:</strong> São estáticos/históricos; não passam por revisão, mas têm meio, proteção, tempo de retenção e disposição final.</li>
+                                    <li><strong>Exemplos:</strong> Formulários preenchidos, atas, laudos, relatórios de auditoria e certificados.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cards KPI -->
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-text">
+                                <span class="kpi-label">Documentos</span>
+                                <strong class="kpi-value" id="kpiDocs">0</strong>
+                                <span class="kpi-sub">POPs, ITs, Manuais e Políticas</span>
+                            </div>
+                            <div class="kpi-icon-box blue">
+                                <svg class="svg-20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                    <polyline points="14 2 14 8 20 8"></polyline>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-text">
+                                <span class="kpi-label">Registros</span>
+                                <strong class="kpi-value" id="kpiRegs">0</strong>
+                                <span class="kpi-sub">Retenção e disposição final</span>
+                            </div>
+                            <div class="kpi-icon-box blue">
+                                <svg class="svg-20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-text">
+                                <span class="kpi-label">Vigentes</span>
+                                <strong class="kpi-value" id="kpiVigentes">0</strong>
+                                <span class="kpi-sub">Documentos aprovados e ativos</span>
+                            </div>
+                            <div class="kpi-icon-box green">
+                                <svg class="svg-20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-text">
+                                <span class="kpi-label">Vencidos / Revisão</span>
+                                <strong class="kpi-value" id="kpiAlertas">0</strong>
+                                <span class="kpi-sub">Em revisão ou prazo expirado</span>
+                            </div>
+                            <div class="kpi-icon-box amber">
+                                <svg class="svg-20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Painel de Abas, Filtros e Tabela -->
+                    <div class="panel-card">
+                        <div class="panel-toolbar-top">
+                            <div class="tabs-row" role="tablist">
+                                <button type="button" class="tab-btn active" id="tabDocs" role="tab" aria-selected="true" onclick="setActiveTab('documents')">
+                                    <svg class="svg-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                                    </svg>
+                                    <span>Lista Mestra de Documentos</span>
+                                    <span class="tab-pill-count" id="tabCountDocs">0</span>
+                                </button>
+
+                                <button type="button" class="tab-btn" id="tabRegs" role="tab" aria-selected="false" onclick="setActiveTab('records')">
+                                    <svg class="svg-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                                    </svg>
+                                    <span>Controle de Registros</span>
+                                    <span class="tab-pill-count" id="tabCountRegs">0</span>
+                                </button>
+                            </div>
+
+                            <button type="button" class="btn btn-primary no-print" onclick="openMasterModal()">
+                                <svg class="svg-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                </svg>
+                                <span id="btnAddMasterLabel">Novo Documento</span>
+                            </button>
+                        </div>
+
+                        <div class="filters-row no-print">
+                            <div class="search-box">
+                                <svg class="svg-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                </svg>
+                                <input type="text" id="filterSearch" class="form-control" placeholder="Buscar por código, título, departamento ou responsável..." oninput="renderMasterTable()">
+                            </div>
+
+                            <select id="filterDept" class="form-control" onchange="renderMasterTable()" aria-label="Filtrar por departamento">
+                                <option value="">Todos os Departamentos</option>
+                            </select>
+
+                            <select id="filterStatusOrType" class="form-control" onchange="renderMasterTable()" aria-label="Filtrar por status ou suporte">
+                                <option value="">Todos os Status</option>
+                            </select>
+
+                            <button type="button" class="btn btn-outline" onclick="resetMasterFilters()">Limpar</button>
+                        </div>
+
+                        <div class="table-wrap">
+                            <table>
+                                <thead id="masterThead"></thead>
+                                <tbody id="masterTbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PÁGINA 2: DEPARTAMENTOS -->
+                <section id="view-departments" class="page-view">
+                    <div class="panel-card">
+                        <div class="panel-toolbar-top">
+                            <div>
+                                <strong style="font-size: 0.96rem; color: var(--text-primary); display:block;">Cadastro de Departamentos</strong>
+                                <span style="font-size: 0.78rem; color: var(--text-muted);">Áreas utilizadas na Lista Mestra, Controle de Registros e Responsáveis.</span>
+                            </div>
+                            <button type="button" class="btn btn-primary" onclick="openDeptModal()">
+                                <svg class="svg-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                </svg>
+                                <span>Novo Departamento</span>
+                            </button>
+                        </div>
+
+                        <div class="filters-row" style="grid-template-columns: minmax(220px, 1fr) minmax(160px, 220px);">
+                            <div class="search-box">
+                                <svg class="svg-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                </svg>
+                                <input type="text" id="deptSearch" class="form-control" placeholder="Buscar por sigla, nome ou descrição..." oninput="renderDepartments()">
+                            </div>
+                            <select id="deptStatusFilter" class="form-control" onchange="renderDepartments()">
+                                <option value="">Todos os Status</option>
+                                <option value="Ativo">Ativo</option>
+                                <option value="Inativo">Inativo</option>
+                            </select>
+                        </div>
+
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Sigla</th>
+                                        <th>Departamento</th>
+                                        <th>Descrição</th>
+                                        <th>Itens Vinculados</th>
+                                        <th>Status</th>
+                                        <th style="text-align:right;">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="deptTbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PÁGINA 3: RESPONSÁVEIS -->
+                <section id="view-responsibles" class="page-view">
+                    <div class="panel-card">
+                        <div class="panel-toolbar-top">
+                            <div>
+                                <strong style="font-size: 0.96rem; color: var(--text-primary); display:block;">Cadastro de Responsáveis</strong>
+                                <span style="font-size: 0.78rem; color: var(--text-muted);">Responsáveis por elaboração, aprovação e guarda de documentos e registros.</span>
+                            </div>
+                            <button type="button" class="btn btn-primary" onclick="openRespModal()">
+                                <svg class="svg-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                </svg>
+                                <span>Novo Responsável</span>
+                            </button>
+                        </div>
+
+                        <div class="filters-row" style="grid-template-columns: minmax(220px, 1fr) minmax(160px, 220px);">
+                            <div class="search-box">
+                                <svg class="svg-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                </svg>
+                                <input type="text" id="respSearch" class="form-control" placeholder="Buscar por nome, cargo, departamento ou e-mail..." oninput="renderResponsibles()">
+                            </div>
+                            <select id="respStatusFilter" class="form-control" onchange="renderResponsibles()">
+                                <option value="">Todos os Status</option>
+                                <option value="Ativo">Ativo</option>
+                                <option value="Inativo">Inativo</option>
+                            </select>
+                        </div>
+
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Nome</th>
+                                        <th>Cargo</th>
+                                        <th>Departamento</th>
+                                        <th>E-mail</th>
+                                        <th>Status</th>
+                                        <th style="text-align:right;">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="respTbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+
+                <section id="view-users" class="page-view">
+                    <div class="panel-card">
+                        <div class="panel-toolbar-top"><div><h2>Usuários e Acessos</h2><p style="font-size:.82rem;color:var(--text-muted);">Somente o perfil <b>Administrador</b> cria, edita e desativa usuários e altera a matriz abaixo. Troque as senhas iniciais no primeiro acesso.</p></div></div>
+                        <div style="padding:0 1.1rem 1rem;">
+                            <h3 style="font-size:.95rem;color:var(--text-primary);margin:.4rem 0 .6rem;">Matriz de acesso <span style="font-weight:400;font-size:.8rem;color:var(--text-muted);">— marque / desmarque para alterar Master e Usuário</span></h3>
+                            <div style="overflow-x:auto;"><table class="matrix-table" id="matrixTable"></table></div>
+                            <p style="font-size:.78rem;color:var(--text-muted);margin-top:.5rem;">✔ = permitido &nbsp;•&nbsp; — = sem acesso. O Administrador é sempre completo (travado). O Usuário nunca pode gerenciar usuários (travado). As alterações valem na hora e ficam salvas.</p>
+                            <button type="button" class="btn btn-outline" style="margin-top:.5rem;" onclick="resetAccessMatrix()">Restaurar matriz padrão</button>
+                        </div>
+                        <div style="padding:0 1.1rem 1rem;">
+                            <h3 style="font-size:.95rem;color:var(--text-primary);margin:.4rem 0 .6rem;">Usuários cadastrados</h3>
+                            <div style="overflow-x:auto;"><table class="matrix-table"><thead><tr><th>Usuário</th><th>Nome</th><th>Nível</th><th>Status</th><th style="text-align:right;">Ações</th></tr></thead><tbody id="usersTbody"></tbody></table></div>
+                        </div>
+                        <div style="padding:0 1.1rem 1.1rem;">
+                            <h3 style="font-size:.95rem;color:var(--text-primary);margin:.4rem 0 .6rem;">Novo / editar usuário</h3>
+                            <form onsubmit="saveUserForm(event)" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;">
+                                <input type="hidden" id="userEditId">
+                                <div class="form-group"><label>Usuário (login) *</label><input type="text" id="userLogin" class="form-control" required placeholder="ex.: maria.silva"></div>
+                                <div class="form-group"><label>Nome completo *</label><input type="text" id="userName" class="form-control" required></div>
+                                <div class="form-group"><label>Nível de acesso *</label><select id="userRole" class="form-control"><option value="usuario">Usuário</option><option value="master">Master</option><option value="admin">Administrador</option></select></div>
+                                <div class="form-group"><label id="userPassLabel">Senha *</label><input type="password" id="userPass" class="form-control" placeholder="Mínimo 6 caracteres" minlength="6"></div>
+                                <div class="form-group"><label>Status</label><select id="userActive" class="form-control"><option value="1">Ativo</option><option value="0">Inativo</option></select></div>
+                                <div style="display:flex;gap:.5rem;align-items:flex-end;"><button type="submit" class="btn btn-primary">Salvar usuário</button><button type="button" class="btn btn-outline" onclick="resetUserForm()">Limpar</button></div>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+                <!-- PÁGINA 4: CONFIGURAÇÕES -->
+                <section id="view-settings" class="page-view">
+                    <div class="settings-grid">
+                        <div class="settings-card">
+                            <h3>
+                                <svg class="svg-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                                </svg>
+                                <span>Organização e Parâmetros</span>
+                            </h3>
+                            <form onsubmit="saveSettingsForm(event)" style="display:flex; flex-direction:column; gap:0.8rem;">
+                                <div class="form-group">
+                                    <label for="cfgCompany">Nome da Empresa / Organização <span class="req">*</span></label>
+                                    <input type="text" id="cfgCompany" class="form-control" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="cfgStandard">Norma / Referência <span class="req">*</span></label>
+                                    <input type="text" id="cfgStandard" class="form-control" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="cfgAlertDays">Dias de Alerta Próximo ao Vencimento</label>
+                                    <input type="number" id="cfgAlertDays" class="form-control" min="0" max="365">
+                                </div>
+                                <div style="padding-top:0.2rem;">
+                                    <button type="submit" class="btn btn-primary">Salvar Configurações</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="settings-card">
+                            <h3>
+                                <svg class="svg-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                                    <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                                    <polyline points="7 3 7 8 15 8"></polyline>
+                                </svg>
+                                <span>Backup, Exportação e Dados</span>
+                            </h3>
+                            <p style="font-size:0.82rem; color:var(--text-muted);">
+                                Salve uma cópia completa em JSON, restaure um arquivo JSON ou restaure os dados iniciais de exemplo.
+                            </p>
+                            <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+                                <button type="button" class="btn btn-primary" onclick="exportBackupJSON()">Exportar Backup JSON</button>
+                                <label class="btn btn-outline" style="cursor:pointer;">
+                                    <span>Restaurar JSON</span>
+                                    <input type="file" accept=".json,application/json" style="display:none;" onchange="importBackupJSON(event)">
+                                </label>
+                                <button type="button" class="btn btn-outline" onclick="exportCSV()">Exportar CSV</button>
+                            </div>
+                            <div style="border-top:1px solid var(--border-color); padding-top:0.75rem; display:flex; flex-wrap:wrap; gap:0.5rem;">
+                                <button type="button" class="btn btn-outline" onclick="restoreSampleData()">Restaurar Dados de Exemplo</button>
+                                <button type="button" class="btn btn-danger-soft" onclick="clearAllSystemData()">Limpar Tudo</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+
+            <footer class="app-footer">
+                <div><span id="footerCopyright">© 2026 Partner Sistemas Modulares. Todos os direitos reservados.</span> &nbsp;•&nbsp; Dados salvos automaticamente no navegador (<code>localStorage</code>).</div>
+                <div id="footerCompanyText">SGQ • ISO 9001:2015</div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- MODAL DOCUMENTO -->
+    <div class="modal-backdrop" id="docModal" role="dialog" aria-modal="true" aria-labelledby="docModalTitle">
+        <div class="modal-card">
+            <div class="modal-head">
+                <h2 id="docModalTitle">Novo Documento</h2>
+                <button type="button" class="action-icon-btn" onclick="closeModal('docModal')" aria-label="Fechar">
+                    <svg class="svg-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <form onsubmit="saveDocument(event)">
+                <div class="modal-body">
+                    <input type="hidden" id="docId">
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="docCode">Código <span class="req">*</span></label>
+                            <input type="text" id="docCode" class="form-control" placeholder="Ex: POP-QUA-001" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="docType">Tipo <span class="req">*</span></label>
+                            <select id="docType" class="form-control" required>
+                                <option value="Procedimento">Procedimento (POP)</option>
+                                <option value="Instrução de Trabalho">Instrução de Trabalho (IT)</option>
+                                <option value="Manual">Manual</option>
+                                <option value="Política">Política</option>
+                                <option value="Formulário">Formulário</option>
+                            </select>
+                        </div>
+                        <div class="form-group col-span-2">
+                            <label for="docTitle">Título do Documento <span class="req">*</span></label>
+                            <input type="text" id="docTitle" class="form-control" placeholder="Ex: Controle de Informação Documentada" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="docDept">Departamento <span class="req">*</span></label>
+                            <select id="docDept" class="form-control" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="docRev">Revisão <span class="req">*</span></label>
+                            <input type="text" id="docRev" class="form-control" placeholder="Ex: Rev. 00" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="docIssue">Data de Aprovação <span class="req">*</span></label>
+                            <input type="date" id="docIssue" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="docReview">Próxima Revisão <span class="req">*</span></label>
+                            <input type="date" id="docReview" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="docOwner">Responsável <span class="req">*</span></label>
+                            <select id="docOwner" class="form-control" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="docStatus">Status <span class="req">*</span></label>
+                            <select id="docStatus" class="form-control" required>
+                                <option value="Vigente">Vigente</option>
+                                <option value="Em Revisão">Em Revisão</option>
+                                <option value="Obsoleto">Obsoleto</option>
+                            </select>
+                        </div>
+                        <div class="form-group col-span-2">
+                            <label for="docLocation">Local de Armazenamento / Link</label>
+                            <input type="text" id="docLocation" class="form-control" placeholder="Ex: Rede //Servidor/SGQ ou https://...">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-foot">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('docModal')">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar Documento</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL REGISTRO -->
+    <div class="modal-backdrop" id="regModal" role="dialog" aria-modal="true" aria-labelledby="regModalTitle">
+        <div class="modal-card">
+            <div class="modal-head">
+                <h2 id="regModalTitle">Novo Registro</h2>
+                <button type="button" class="action-icon-btn" onclick="closeModal('regModal')" aria-label="Fechar">
+                    <svg class="svg-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <form onsubmit="saveRecord(event)">
+                <div class="modal-body">
+                    <input type="hidden" id="regId">
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="regCode">Código <span class="req">*</span></label>
+                            <input type="text" id="regCode" class="form-control" placeholder="Ex: REG-QUA-001" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="regRef">Documento de Referência</label>
+                            <input type="text" id="regRef" class="form-control" placeholder="Ex: POP-QUA-001">
+                        </div>
+                        <div class="form-group col-span-2">
+                            <label for="regName">Nome do Registro <span class="req">*</span></label>
+                            <input type="text" id="regName" class="form-control" placeholder="Ex: Ata de Análise Crítica" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="regDept">Departamento <span class="req">*</span></label>
+                            <select id="regDept" class="form-control" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="regOwner">Responsável</label>
+                            <select id="regOwner" class="form-control"></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="regMedium">Meio / Suporte <span class="req">*</span></label>
+                            <select id="regMedium" class="form-control" required>
+                                <option value="Digital">Digital</option>
+                                <option value="Sistema">Sistema</option>
+                                <option value="Físico">Físico</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="regLocation">Local de Armazenamento <span class="req">*</span></label>
+                            <input type="text" id="regLocation" class="form-control" placeholder="Ex: Pasta SGQ / Arquivo Físico" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="regAccess">Proteção / Acesso <span class="req">*</span></label>
+                            <input type="text" id="regAccess" class="form-control" placeholder="Ex: Backup diário / Acesso restrito" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="regRetention">Tempo de Retenção <span class="req">*</span></label>
+                            <input type="text" id="regRetention" class="form-control" placeholder="Ex: 5 anos" required>
+                        </div>
+                        <div class="form-group col-span-2">
+                            <label for="regDisposition">Disposição Final <span class="req">*</span></label>
+                            <select id="regDisposition" class="form-control" required>
+                                <option value="Descarte Seguro">Descarte Seguro</option>
+                                <option value="Exclusão">Exclusão</option>
+                                <option value="Arquivo Morto">Arquivo Morto</option>
+                                <option value="Retenção Permanente">Retenção Permanente</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-foot">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('regModal')">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar Registro</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DEPARTAMENTO -->
+    <div class="modal-backdrop" id="deptModal" role="dialog" aria-modal="true" aria-labelledby="deptModalTitle">
+        <div class="modal-card narrow">
+            <div class="modal-head">
+                <h2 id="deptModalTitle">Novo Departamento</h2>
+                <button type="button" class="action-icon-btn" onclick="closeModal('deptModal')" aria-label="Fechar">
+                    <svg class="svg-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <form onsubmit="saveDepartment(event)">
+                <div class="modal-body">
+                    <input type="hidden" id="deptId">
+                    <div class="form-group">
+                        <label for="deptCode">Sigla <span class="req">*</span></label>
+                        <input type="text" id="deptCode" class="form-control" placeholder="Ex: QUA" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="deptName">Nome do Departamento <span class="req">*</span></label>
+                        <input type="text" id="deptName" class="form-control" placeholder="Ex: Garantia da Qualidade" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="deptDesc">Descrição</label>
+                        <input type="text" id="deptDesc" class="form-control" placeholder="Ex: Gestão do SGQ e Auditorias">
+                    </div>
+                    <div class="form-group">
+                        <label for="deptStatus">Status <span class="req">*</span></label>
+                        <select id="deptStatus" class="form-control" required>
+                            <option value="Ativo">Ativo</option>
+                            <option value="Inativo">Inativo</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-foot">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('deptModal')">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL RESPONSÁVEL -->
+    <div class="modal-backdrop" id="respModal" role="dialog" aria-modal="true" aria-labelledby="respModalTitle">
+        <div class="modal-card narrow">
+            <div class="modal-head">
+                <h2 id="respModalTitle">Novo Responsável</h2>
+                <button type="button" class="action-icon-btn" onclick="closeModal('respModal')" aria-label="Fechar">
+                    <svg class="svg-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <form onsubmit="saveResponsible(event)">
+                <div class="modal-body">
+                    <input type="hidden" id="respId">
+                    <div class="form-group">
+                        <label for="respName">Nome <span class="req">*</span></label>
+                        <input type="text" id="respName" class="form-control" placeholder="Ex: Ana Paula Silva" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="respRole">Cargo <span class="req">*</span></label>
+                        <input type="text" id="respRole" class="form-control" placeholder="Ex: Coordenadora da Qualidade" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="respDept">Departamento <span class="req">*</span></label>
+                        <select id="respDept" class="form-control" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="respEmail">E-mail</label>
+                        <input type="email" id="respEmail" class="form-control" placeholder="Ex: ana.silva@empresa.com.br">
+                    </div>
+                    <div class="form-group">
+                        <label for="respStatus">Status <span class="req">*</span></label>
+                        <select id="respStatus" class="form-control" required>
+                            <option value="Ativo">Ativo</option>
+                            <option value="Inativo">Inativo</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-foot">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('respModal')">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMAÇÃO -->
+    <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+        <div class="modal-card narrow">
+            <div class="modal-head">
+                <h2 id="confirmTitle">Confirmar</h2>
+                <button type="button" class="action-icon-btn" onclick="closeModal('confirmModal')" aria-label="Fechar">
+                    <svg class="svg-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmText" style="font-size: 0.88rem; color: var(--text-secondary);"></p>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" onclick="closeModal('confirmModal')">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="confirmOkBtn">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TELA DE SESSÃO ENCERRADA (BOTÃO SAIR) -->
+    <div class="session-lock-screen" id="sessionLockScreen" role="dialog" aria-modal="true" aria-labelledby="lockHeading">
+        <div class="session-lock-card">
+            <div class="session-lock-icon">
+                <svg class="svg-24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+            </div>
+            <h2 id="lockHeading" style="font-size: 1.25rem; font-weight: 800; margin-bottom: 0.4rem;">Sessão Encerrada</h2>
+            <p id="lockMessage" style="font-size: 0.86rem; color: #475569; margin-bottom: 1.35rem;">
+                Você saiu do sistema. Seus dados permanecem salvos neste navegador.
+            </p>
+            <button type="button" class="btn btn-primary" style="width: 100%; padding: 0.65rem 1rem;" onclick="unlockSession()">
+                Entrar novamente
+            </button>
+        </div>
+    </div>
+
+    <div class="toast-stack" id="toastStack"></div>
+
+    
+    <!-- MODAL: VISUALIZACAO DE IMPRESSAO DO RELATORIO -->
+    <div class="print-preview-backdrop" id="printPreviewModal" role="dialog" aria-modal="true" aria-label="Visualização de impressão">
+      <div class="print-preview">
+        <div class="print-preview-toolbar no-print">
+          <div><strong>Visualização do relatório</strong><small id="printPreviewSubtitle">Confira como ficará na página antes de imprimir ou salvar em PDF.</small></div>
+          <div class="print-preview-actions">
+            <label>Orientação
+              <select id="printOrientation" onchange="applyPrintPreviewOptions()">
+                <option value="landscape" selected>Paisagem (A4)</option>
+                <option value="portrait">Retrato (A4)</option>
+              </select>
+            </label>
+            <label>Escala
+              <select id="printScale" onchange="applyPrintPreviewOptions()">
+                <option value="normal" selected>Ajustar à página</option>
+                <option value="compact">Compacta (cabe mais linhas)</option>
+              </select>
+            </label>
+            <button type="button" class="btn btn-primary" onclick="confirmPrintReport()">🖨️ Imprimir / PDF</button>
+            <button type="button" class="btn" onclick="closePrintPreview()">Fechar</button>
+          </div>
+        </div>
+        <div class="print-sheet-wrap"><div class="print-sheet" id="printSheet" data-orientation="landscape" data-scale="normal"></div></div>
+      </div>
+    </div>
+<script>
+        const STORAGE_KEY = 'sgq_lista_mestra_iso9001_v3';
+        const PREFS_KEY = 'sgq_prefs_v3';
+
+        const SAMPLE_DATA = {
+            settings: {
+                company: 'Organização Modelo Ltda.',
+                standard: 'ABNT NBR ISO 9001:2015',
+                alertDays: 30
+            },
+            departments: [
+                { id: 'd1', code: 'QUA', name: 'Garantia da Qualidade', description: 'Gestão do SGQ e auditorias', status: 'Ativo' },
+                { id: 'd2', code: 'PRO', name: 'Produção', description: 'Processos produtivos e controle', status: 'Ativo' },
+                { id: 'd3', code: 'RH',  name: 'Recursos Humanos', description: 'Treinamentos e competências', status: 'Ativo' },
+                { id: 'd4', code: 'DIR', name: 'Diretoria', description: 'Análise crítica e políticas', status: 'Ativo' }
+            ],
+            responsibles: [
+                { id: 'r1', name: 'Ana Paula Silva', role: 'Coordenadora da Qualidade', department: 'Garantia da Qualidade', email: 'ana.silva@empresa.com.br', status: 'Ativo' },
+                { id: 'r2', name: 'Bruno Oliveira', role: 'Supervisor de Produção', department: 'Produção', email: 'bruno.oliveira@empresa.com.br', status: 'Ativo' },
+                { id: 'r3', name: 'Carla Souza', role: 'Analista de RH', department: 'Recursos Humanos', email: 'carla.souza@empresa.com.br', status: 'Ativo' },
+                { id: 'r4', name: 'Eduardo Santos', role: 'Diretor Geral', department: 'Diretoria', email: 'eduardo.santos@empresa.com.br', status: 'Ativo' }
+            ],
+            documents: [
+                {
+                    id: 'doc1',
+                    code: 'POP-QUA-001',
+                    title: 'Controle de Informação Documentada',
+                    type: 'Procedimento',
+                    department: 'Garantia da Qualidade',
+                    revision: 'Rev. 03',
+                    issueDate: '2026-01-10',
+                    nextReview: '2027-01-10',
+                    owner: 'Ana Paula Silva',
+                    location: 'Servidor SGQ / Procedimentos',
+                    status: 'Vigente'
+                },
+                {
+                    id: 'doc2',
+                    code: 'IT-PRO-004',
+                    title: 'Inspeção de Processo e Liberação',
+                    type: 'Instrução de Trabalho',
+                    department: 'Produção',
+                    revision: 'Rev. 02',
+                    issueDate: '2025-05-01',
+                    nextReview: '2026-05-01',
+                    owner: 'Bruno Oliveira',
+                    location: 'Posto 01 - Produção',
+                    status: 'Vigente'
+                },
+                {
+                    id: 'doc3',
+                    code: 'POL-DIR-001',
+                    title: 'Política da Qualidade',
+                    type: 'Política',
+                    department: 'Diretoria',
+                    revision: 'Rev. 01',
+                    issueDate: '2026-03-15',
+                    nextReview: '2027-03-15',
+                    owner: 'Eduardo Santos',
+                    location: 'Intranet / Quadro de Avisos',
+                    status: 'Em Revisão'
+                }
+            ],
+            records: [
+                {
+                    id: 'reg1',
+                    code: 'REG-QUA-001',
+                    name: 'Ata de Análise Crítica pela Direção',
+                    refDoc: 'POP-QUA-001',
+                    department: 'Diretoria',
+                    owner: 'Eduardo Santos',
+                    medium: 'Digital',
+                    location: 'Nuvem SGQ / Atas',
+                    access: 'Acesso restrito e backup diário',
+                    retention: '5 anos',
+                    disposition: 'Arquivo Morto'
+                },
+                {
+                    id: 'reg2',
+                    code: 'REG-RH-002',
+                    name: 'Registro de Treinamento e Eficácia',
+                    refDoc: 'POP-QUA-001',
+                    department: 'Recursos Humanos',
+                    owner: 'Carla Souza',
+                    medium: 'Físico',
+                    location: 'Arquivo RH - Pasta 04',
+                    access: 'Armário fechado com chave',
+                    retention: '5 anos',
+                    disposition: 'Descarte Seguro'
+                }
+            ]
+        };
+
+        let db = {
+            settings: { ...SAMPLE_DATA.settings },
+            departments: [],
+            responsibles: [],
+            documents: [],
+            records: []
+        };
+
+        let ui = {
+            page: 'master',
+            tab: 'documents',
+            sidebarCollapsed: false,
+            guideHidden: false,
+            theme: 'light'
+        };
+
+        // ======================================================================
+        // INICIALIZAÇÃO
+        // ======================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadPrefs();
+            loadDB();
+            applyPrefsToDOM();
+            applySettingsToDOM();
+            populateDepartmentFilter();
+            populateStatusOrTypeFilter();
+            renderAll();
+            if (!restoreSession()) { showLogin(); } else { applyAccess(); }
+
+            document.addEventListener('fullscreenchange', syncFullscreenIcons);
+            document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+                backdrop.addEventListener('click', (e) => {
+                    if (e.target === backdrop) backdrop.classList.remove('open');
+                });
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+                    closeMobileSidebar();
+                }
+            });
+        });
+
+
+        /* ===== ACESSO: ADMINISTRADOR = completo / Master e Usuario editaveis na matriz ===== */
+        /* Direitos reservados: Partner Sistemas Modulares (fixo, nao muda com a empresa em Configuracoes) */
+        const COPYRIGHT_OWNER = 'Partner Sistemas Modulares';
+        const ACCESS_MATRIX = [
+            { label:'Visualizar lista mestra', key:'view' },
+            { label:'Imprimir relatório / Exportar CSV', key:'export' },
+            { label:'Criar e editar documentos e registros', key:'edit' },
+            { label:'Excluir documentos e registros', key:'delete' },
+            { label:'Gerenciar departamentos e responsáveis', key:'edit' },
+            { label:'Configurações e backup', key:'settings' },
+            { label:'Gerenciar usuários e acessos', key:'manageUsers' },
+        ];
+        const DEFAULT_ROLE_PERMS = {
+            admin:   { view:true, export:true, edit:true, delete:true, settings:true, manageUsers:true },
+            master:  { view:true, export:true, edit:true, delete:true, settings:true, manageUsers:false },
+            usuario: { view:true, export:true, edit:false, delete:false, settings:false, manageUsers:false },
+        };
+        const ROLE_LABEL = { admin:'Administrador', master:'Master', usuario:'Usuário' };
+        function effectivePerm(role, key){
+            if (typeof db !== 'undefined' && db.rolePerms && db.rolePerms[role] && typeof db.rolePerms[role][key] === 'boolean') return db.rolePerms[role][key];
+            return !!(DEFAULT_ROLE_PERMS[role] && DEFAULT_ROLE_PERMS[role][key]);
+        }
+        function hashPass(s){ let h1=5381,h2=52711; const v=String(s)+'sgq-iso9001'; for(let i=0;i<v.length;i++){ const c=v.charCodeAt(i); h1=((h1*33)^c)>>>0; h2=((h2*31)+c)>>>0; } return 'sgq$'+h1.toString(36)+'$'+h2.toString(36); }
+        function defaultUsers(){ return [
+            { id:'u-admin', login:'admin', name:'Administrador do SGQ (perfil completo)', role:'admin', pass:hashPass('Admin@123'), active:true },
+            { id:'u-master', login:'master', name:'Usuário Master', role:'master', pass:hashPass('Master@123'), active:true },
+            { id:'u-user', login:'usuario', name:'Usuário de Consulta', role:'usuario', pass:hashPass('Usuario@123'), active:true },
+        ]; }
+        let currentUser = null;
+        function hasPerm(key){ return !!(currentUser && effectivePerm(currentUser.role, key)); }
+        function requirePerm(key, msg){ if (hasPerm(key)) return true; toast(msg || 'Seu nível de acesso não permite esta ação.', 'warning'); return false; }
+        function showLogin(msg){ document.getElementById('loginScreen').classList.add('open'); const e=document.getElementById('loginError'); if(msg){ e.textContent=msg; e.classList.add('show'); } else e.classList.remove('show'); setTimeout(()=>document.getElementById('loginUser').focus(), 50); }
+        function doLogin(e){ e.preventDefault(); const login=document.getElementById('loginUser').value.trim().toLowerCase(); const pass=document.getElementById('loginPass').value; const u=(db.users||[]).find(x=>x.login.toLowerCase()===login); if(!u || u.pass!==hashPass(pass)){ showLogin('Usuário ou senha incorretos.'); return; } if(!u.active){ showLogin('Usuário inativo. Procure o Administrador.'); return; } currentUser=u; try{ sessionStorage.setItem('sgq_session', u.login); }catch(err){} document.getElementById('loginScreen').classList.remove('open'); document.getElementById('loginPass').value=''; applyAccess(); renderAll(); toast('Bem-vindo(a), '+u.name+' ('+ROLE_LABEL[u.role]+').', 'success'); }
+        function doLogout(){ currentUser=null; try{ sessionStorage.removeItem('sgq_session'); }catch(err){} switchPage('master'); showLogin(); toast('Sessão encerrada.', 'info'); }
+        function restoreSession(){ try{ const login=sessionStorage.getItem('sgq_session'); if(!login) return false; const u=(db.users||[]).find(x=>x.login.toLowerCase()===login.toLowerCase() && x.active); if(u){ currentUser=u; return true; } }catch(err){} return false; }
+        function applyAccess(){
+            document.body.dataset.role = currentUser ? currentUser.role : '';
+            let chip=document.getElementById('userChip');
+            if(!chip && currentUser){ const bar=document.querySelector('.topbar-right'); if(bar){ chip=document.createElement('span'); chip.id='userChip'; chip.className='user-chip no-print'; bar.appendChild(chip); } }
+            if(chip && currentUser) chip.innerHTML='<span>👤 <b>'+esc(currentUser.name)+'</b> &nbsp;<span class="role-badge role-'+currentUser.role+'">'+ROLE_LABEL[currentUser.role]+'</span></span> <button type="button" class="btn btn-outline" style="padding:.25rem .6rem;" onclick="doLogout()">Sair</button>';
+            if(chip && !currentUser) chip.remove();
+            const navUsers=document.getElementById('nav-users'); if(navUsers) navUsers.style.display = hasPerm('manageUsers') ? '' : 'none';
+            const navSettings=document.getElementById('nav-settings'); if(navSettings) navSettings.style.display = hasPerm('settings') ? '' : 'none';
+            document.querySelectorAll('.action-icon-btn').forEach(b=>{ if(!hasPerm('edit')) b.style.display='none'; });
+            document.querySelectorAll('button[onclick*="openMasterModal"], button[onclick*="openDeptModal"], button[onclick*="openRespModal"]').forEach(b=>{ b.style.display = hasPerm('edit') ? '' : 'none'; });
+            document.querySelectorAll('button[onclick*="exportBackupJSON"], button[onclick*="restoreSampleData"], button[onclick*="clearAllSystemData"]').forEach(b=>{ b.style.display = hasPerm('settings') ? '' : 'none'; });
+            const comp=(db.settings&&db.settings.company)||'Organização Modelo Ltda.'; const yr=new Date().getFullYear();
+            document.querySelectorAll('.copyrightYear').forEach(el=>el.textContent=yr);
+            const fc=document.getElementById('footerCopyright'); if(fc) fc.textContent='© '+yr+' '+COPYRIGHT_OWNER+'. Todos os direitos reservados.';
+            const lc=document.getElementById('loginCompany'); if(lc) lc.textContent=comp;
+        }
+        function matrixCell(role, key){
+            const on = effectivePerm(role, key);
+            if (role==='admin') return '<td class="num"><input type="checkbox" class="matrix-check" checked disabled title="Administrador é sempre completo"><span class="matrix-lock">travado</span></td>';
+            if (role==='usuario' && key==='manageUsers') return '<td class="num"><input type="checkbox" class="matrix-check" disabled title="Usuário nunca pode gerenciar usuários"><span class="matrix-lock">travado</span></td>';
+            return '<td class="num"><input type="checkbox" class="matrix-check" '+(on?'checked':'')+' onchange="toggleAccessPerm(\''+role+'\',\''+key+'\',this.checked)" title="Alterar acesso de '+ROLE_LABEL[role]+'"></td>';
+        }
+        function toggleAccessPerm(role, key, value){
+            if(!requirePerm('manageUsers','Somente o Administrador pode alterar a matriz de acesso.')){ renderUsers(); return; }
+            if(role==='admin'){ toast('O Administrador é sempre completo.', 'warning'); renderUsers(); return; }
+            if(role==='usuario' && key==='manageUsers'){ toast('O Usuário nunca pode gerenciar usuários.', 'warning'); renderUsers(); return; }
+            if(!db.rolePerms) db.rolePerms = {};
+            if(!db.rolePerms[role]) db.rolePerms[role] = Object.assign({}, DEFAULT_ROLE_PERMS[role]);
+            db.rolePerms[role][key] = !!value;
+            saveDB(); applyAccess(); renderUsers();
+            toast(ROLE_LABEL[role]+': '+(value?'acesso liberado':'acesso removido')+'.', 'success');
+        }
+        function resetAccessMatrix(){
+            if(!requirePerm('manageUsers')) return;
+            confirmDialog('Restaurar matriz padrão', 'Voltar Master e Usuário para os acessos padrão?', ()=>{ db.rolePerms = null; saveDB(); applyAccess(); renderAll(); toast('Matriz padrão restaurada.', 'success'); });
+        }
+        function renderUsers(){
+            const tb=document.getElementById('usersTbody'); if(!tb) return;
+            const mt=document.getElementById('matrixTable'); if(mt){
+                let h='<thead><tr><th>Recurso</th><th>Administrador</th><th>Master</th><th>Usuário</th></tr></thead><tbody>';
+                h+=ACCESS_MATRIX.map(r=>'<tr><td>'+r.label+'</td>'+matrixCell('admin',r.key)+matrixCell('master',r.key)+matrixCell('usuario',r.key)+'</tr>').join('');
+                mt.innerHTML=h+'</tbody>';
+            }
+            tb.innerHTML=(db.users||[]).map(u=>'<tr><td><b>'+esc(u.login)+'</b></td><td>'+esc(u.name)+'</td><td><span class="role-badge role-'+u.role+'">'+ROLE_LABEL[u.role]+'</span></td><td>'+(u.active?'✅ Ativo':'⛔ Inativo')+'</td><td style="text-align:right;white-space:nowrap;"><button type="button" class="action-icon-btn" onclick="editUserForm(\''+u.id+'\')" title="Editar">✏️</button> <button type="button" class="action-icon-btn" onclick="deleteUser(\''+u.id+'\')" title="Excluir">🗑️</button></td></tr>').join('') || '<tr><td colspan="5">Nenhum usuário.</td></tr>';
+        }
+        function resetUserForm(){ document.getElementById('userEditId').value=''; ['userLogin','userName','userPass'].forEach(id=>document.getElementById(id).value=''); document.getElementById('userRole').value='usuario'; document.getElementById('userActive').value='1'; document.getElementById('userPassLabel').textContent='Senha *'; document.getElementById('userPass').required=true; }
+        function editUserForm(id){ if(!requirePerm('manageUsers')) return; const u=(db.users||[]).find(x=>x.id===id); if(!u) return; document.getElementById('userEditId').value=u.id; document.getElementById('userLogin').value=u.login; document.getElementById('userName').value=u.name; document.getElementById('userRole').value=u.role; document.getElementById('userActive').value=u.active?'1':'0'; document.getElementById('userPass').value=''; document.getElementById('userPassLabel').textContent='Nova senha (deixe em branco para manter)'; document.getElementById('userPass').required=false; document.getElementById('view-users').scrollIntoView({behavior:'smooth'}); }
+        function saveUserForm(e){ e.preventDefault(); if(!requirePerm('manageUsers')) return; const id=document.getElementById('userEditId').value; const login=document.getElementById('userLogin').value.trim().toLowerCase(); const name=document.getElementById('userName').value.trim(); const role=document.getElementById('userRole').value; const pass=document.getElementById('userPass').value; const active=document.getElementById('userActive').value==='1'; if(!login||!name) return; if((db.users||[]).some(x=>x.login.toLowerCase()===login && x.id!==id)){ toast('Este usuário já existe.', 'warning'); return; } if(!id && !pass){ toast('Informe a senha do novo usuário.', 'warning'); return; } if(id){ const u=db.users.find(x=>x.id===id); Object.assign(u,{login,name,role,active}); if(pass) u.pass=hashPass(pass); if(currentUser&&currentUser.id===id) currentUser=u; } else db.users.push({ id:'u-'+Date.now(), login, name, role, pass:hashPass(pass), active }); saveDB(); renderAll(); resetUserForm(); toast('Usuário salvo.', 'success'); }
+        function deleteUser(id){ if(!requirePerm('manageUsers')) return; if(currentUser && currentUser.id===id){ toast('Você não pode excluir o usuário logado.', 'warning'); return; } const u=(db.users||[]).find(x=>x.id===id); if(!u) return; confirmDialog('Excluir usuário', 'Excluir o usuário "'+u.login+'" ('+ROLE_LABEL[u.role]+')?', ()=>{ db.users=db.users.filter(x=>x.id!==id); saveDB(); renderAll(); toast('Usuário excluído.', 'success'); }); }
+
+        function loadPrefs() {
+            try {
+                const raw = localStorage.getItem(PREFS_KEY);
+                if (raw) {
+                    const p = JSON.parse(raw);
+                    ui.sidebarCollapsed = Boolean(p.sidebarCollapsed);
+                    ui.guideHidden = Boolean(p.guideHidden);
+                    ui.theme = p.theme === 'dark' ? 'dark' : 'light';
+                }
+            } catch (e) {}
+        }
+
+        function savePrefs() {
+            try {
+                localStorage.setItem(PREFS_KEY, JSON.stringify({
+                    sidebarCollapsed: ui.sidebarCollapsed,
+                    guideHidden: ui.guideHidden,
+                    theme: ui.theme
+                }));
+            } catch (e) {}
+        }
+
+        function applyPrefsToDOM() {
+            const shell = document.getElementById('appShell');
+            shell.classList.toggle('sidebar-collapsed', ui.sidebarCollapsed);
+
+            const panel = document.getElementById('guidePanel');
+            const btn = document.getElementById('btnToggleGuide');
+            const label = document.getElementById('guideBtnLabel');
+            panel.classList.toggle('is-hidden', ui.guideHidden);
+            btn.setAttribute('aria-expanded', String(!ui.guideHidden));
+            label.textContent = ui.guideHidden ? 'Mostrar explicação' : 'Ocultar explicação';
+
+            const isDark = ui.theme === 'dark';
+            if (isDark) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            } else {
+                document.documentElement.removeAttribute('data-theme');
+            }
+            document.getElementById('moonIcon').style.display = isDark ? 'none' : 'block';
+            document.getElementById('sunIcon').style.display = isDark ? 'block' : 'none';
+        }
+
+        function loadDB() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    db.settings = { ...SAMPLE_DATA.settings, ...(parsed.settings || {}) };
+                    db.departments = Array.isArray(parsed.departments) ? parsed.departments : [];
+                    db.responsibles = Array.isArray(parsed.responsibles) ? parsed.responsibles : [];
+                    db.documents = Array.isArray(parsed.documents) ? parsed.documents : [];
+                    db.records = Array.isArray(parsed.records) ? parsed.records : [];
+                    db.users = Array.isArray(parsed.users) && parsed.users.length ? parsed.users : defaultUsers();
+                    db.rolePerms = (parsed.rolePerms && typeof parsed.rolePerms === 'object') ? parsed.rolePerms : null;
+                } else {
+                    cloneSampleIntoDB();
+                    saveDB();
+                }
+            } catch (e) {
+                cloneSampleIntoDB();
+            if (!Array.isArray(db.users) || !db.users.length) db.users = defaultUsers();
+            }
+        }
+
+        function cloneSampleIntoDB() {
+            db.settings = { ...SAMPLE_DATA.settings };
+            db.departments = JSON.parse(JSON.stringify(SAMPLE_DATA.departments));
+            db.responsibles = JSON.parse(JSON.stringify(SAMPLE_DATA.responsibles));
+            db.documents = JSON.parse(JSON.stringify(SAMPLE_DATA.documents));
+            db.records = JSON.parse(JSON.stringify(SAMPLE_DATA.records));
+            if (!Array.isArray(db.users) || !db.users.length) db.users = defaultUsers();
+            if (!db.rolePerms) db.rolePerms = null;
+        }
+
+        function saveDB() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+            } catch (e) {
+                toast('Não foi possível salvar no armazenamento local.', 'error');
+            }
+        }
+
+        // ======================================================================
+        // CONTROLES DE NAVEGAÇÃO, MENU RETRÁTIL, TEMA, TELA CHEIA E SAIR
+        // ======================================================================
+        function switchPage(page) {
+            if (page==='users' && !requirePerm('manageUsers','Somente o Administrador acessa Usuários e Acessos.')) return;
+            if (page==='settings' && !requirePerm('settings','Somente Administrador e Master acessam Configurações.')) return;
+            ui.page = page;
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            const navBtn = document.getElementById('nav-' + page);
+            if (navBtn) navBtn.classList.add('active');
+
+            document.querySelectorAll('.page-view').forEach(v => v.classList.remove('active'));
+            const viewEl = document.getElementById('view-' + page);
+            if (viewEl) viewEl.classList.add('active');
+
+            const headings = {
+                master: 'Lista Mestra de Documentos e Registros',
+                departments: 'Cadastro de Departamentos',
+                responsibles: 'Cadastro de Responsáveis',
+                settings: 'Configurações do Sistema',
+                users: 'Usuários e Acessos'
+            };
+            document.getElementById('pageHeading').textContent = headings[page] || headings.master;
+
+            if (page === 'settings') {
+                document.getElementById('cfgCompany').value = db.settings.company;
+                document.getElementById('cfgStandard').value = db.settings.standard;
+                document.getElementById('cfgAlertDays').value = db.settings.alertDays;
+            }
+
+            closeMobileSidebar();
+            renderAll();
+        }
+
+        function toggleSidebarCollapse() {
+            if (window.innerWidth <= 900) {
+                const sb = document.querySelector('.sidebar');
+                if (sb) sb.classList.toggle('mobile-open');
+                return;
+            }
+            ui.sidebarCollapsed = !ui.sidebarCollapsed;
+            savePrefs();
+            applyPrefsToDOM();
+        }
+
+        function openMobileSidebar() {
+            document.getElementById('sidebar').classList.add('mobile-open');
+            document.getElementById('sidebarBackdrop').classList.add('open');
+        }
+
+        function closeMobileSidebar() {
+            document.getElementById('sidebar').classList.remove('mobile-open');
+            document.getElementById('sidebarBackdrop').classList.remove('open');
+        }
+
+        function toggleGuidePanel() {
+            ui.guideHidden = !ui.guideHidden;
+            savePrefs();
+            applyPrefsToDOM();
+        }
+
+        function toggleTheme() {
+            ui.theme = ui.theme === 'dark' ? 'light' : 'dark';
+            savePrefs();
+            applyPrefsToDOM();
+            toast(ui.theme === 'dark' ? 'Tema escuro ativado.' : 'Tema claro ativado.', 'info');
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                if (document.documentElement.requestFullscreen) {
+                    document.documentElement.requestFullscreen().catch(() => {
+                        toast('Tela cheia bloqueada neste ambiente. Use F11 ou abra o arquivo no navegador.', 'warning');
+                    });
+                } else {
+                    toast('Tela cheia não suportada neste navegador.', 'warning');
+                }
+            } else if (document.exitFullscreen) {
+                document.exitFullscreen().catch(() => {});
+            }
+        }
+
+        function syncFullscreenIcons() {
+            const active = Boolean(document.fullscreenElement);
+            document.getElementById('fsExpandIcon').style.display = active ? 'none' : 'block';
+            document.getElementById('fsCompressIcon').style.display = active ? 'block' : 'none';
+        }
+
+        function lockSession() {
+            if (document.fullscreenElement && document.exitFullscreen) {
+                document.exitFullscreen().catch(() => {});
+            }
+            document.getElementById('lockMessage').textContent =
+                `Sessão encerrada em ${db.settings.company}. Seus dados continuam salvos com segurança no navegador.`;
+            document.getElementById('sessionLockScreen').classList.add('open');
+        }
+
+        function unlockSession() {
+            document.getElementById('sessionLockScreen').classList.remove('open');
+            toast('Sessão reativada.', 'success');
+        }
+
+        // ======================================================================
+        // ABAS, FILTROS E CÁLCULOS
+        // ======================================================================
+        function setActiveTab(tab) {
+            ui.tab = tab;
+            const isDocs = tab === 'documents';
+
+            document.getElementById('tabDocs').classList.toggle('active', isDocs);
+            document.getElementById('tabDocs').setAttribute('aria-selected', String(isDocs));
+            document.getElementById('tabRegs').classList.toggle('active', !isDocs);
+            document.getElementById('tabRegs').setAttribute('aria-selected', String(!isDocs));
+
+            document.getElementById('btnAddMasterLabel').textContent = isDocs ? 'Novo Documento' : 'Novo Registro';
+            document.getElementById('filterSearch').value = '';
+            populateStatusOrTypeFilter();
+            renderMasterTable();
+        }
+
+        function populateDepartmentFilter() {
+            const select = document.getElementById('filterDept');
+            const current = select.value;
+            const names = new Set(db.departments.map(d => d.name));
+            db.documents.forEach(d => { if (d.department) names.add(d.department); });
+            db.records.forEach(r => { if (r.department) names.add(r.department); });
+
+            const sorted = Array.from(names).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+            select.innerHTML = '<option value="">Todos os Departamentos</option>' +
+                sorted.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+            if (sorted.includes(current)) select.value = current;
+        }
+
+        function populateStatusOrTypeFilter() {
+            const select = document.getElementById('filterStatusOrType');
+            if (ui.tab === 'documents') {
+                select.innerHTML = `
+                    <option value="">Todos os Status</option>
+                    <option value="Vigente">Vigente</option>
+                    <option value="Em Revisão">Em Revisão</option>
+                    <option value="Obsoleto">Obsoleto</option>
+                    <option value="Vencido">Revisão Vencida</option>
+                `;
+            } else {
+                select.innerHTML = `
+                    <option value="">Todos os Meios</option>
+                    <option value="Digital">Digital</option>
+                    <option value="Sistema">Sistema</option>
+                    <option value="Físico">Físico</option>
+                `;
+            }
+        }
+
+        function resetMasterFilters() {
+            document.getElementById('filterSearch').value = '';
+            document.getElementById('filterDept').value = '';
+            document.getElementById('filterStatusOrType').value = '';
+            renderMasterTable();
+        }
+
+        function isDocOverdue(doc) {
+            if (!doc.nextReview || doc.status === 'Obsoleto') return false;
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const revDate = new Date(doc.nextReview + 'T00:00:00');
+            return revDate < today;
+        }
+
+        function getFilteredMasterItems() {
+            const q = document.getElementById('filterSearch').value.trim().toLowerCase();
+            const dept = document.getElementById('filterDept').value;
+            const extra = document.getElementById('filterStatusOrType').value;
+
+            if (ui.tab === 'documents') {
+                return db.documents.filter(d => {
+                    const matchQ = !q ||
+                        d.code.toLowerCase().includes(q) ||
+                        d.title.toLowerCase().includes(q) ||
+                        (d.department || '').toLowerCase().includes(q) ||
+                        (d.owner || '').toLowerCase().includes(q) ||
+                        (d.type || '').toLowerCase().includes(q);
+                    const matchDept = !dept || d.department === dept;
+                    let matchStatus = true;
+                    if (extra === 'Vencido') matchStatus = isDocOverdue(d);
+                    else if (extra) matchStatus = d.status === extra;
+                    return matchQ && matchDept && matchStatus;
+                });
+            }
+
+            return db.records.filter(r => {
+                const matchQ = !q ||
+                    r.code.toLowerCase().includes(q) ||
+                    r.name.toLowerCase().includes(q) ||
+                    (r.department || '').toLowerCase().includes(q) ||
+                    (r.refDoc || '').toLowerCase().includes(q) ||
+                    (r.location || '').toLowerCase().includes(q);
+                const matchDept = !dept || r.department === dept;
+                const matchMedium = !extra || r.medium === extra;
+                return matchQ && matchDept && matchMedium;
+            });
+        }
+
+        // ======================================================================
+        // RENDERIZAÇÃO
+        // ======================================================================
+        function renderAll() {
+            updateCounters();
+            populateDepartmentFilter();
+            renderMasterTable();
+            renderDepartments();
+            renderResponsibles();
+            renderUsers();
+            applyAccess();
+        }
+
+        function updateCounters() {
+            const totalDocs = db.documents.length;
+            const totalRegs = db.records.length;
+            const vigentes = db.documents.filter(d => d.status === 'Vigente').length;
+            const alertas = db.documents.filter(d => d.status === 'Em Revisão' || isDocOverdue(d)).length;
+
+            document.getElementById('kpiDocs').textContent = totalDocs;
+            document.getElementById('kpiRegs').textContent = totalRegs;
+            document.getElementById('kpiVigentes').textContent = vigentes;
+            document.getElementById('kpiAlertas').textContent = alertas;
+
+            document.getElementById('tabCountDocs').textContent = totalDocs;
+            document.getElementById('tabCountRegs').textContent = totalRegs;
+            document.getElementById('navCountDocs').textContent = totalDocs;
+            document.getElementById('navCountDepts').textContent = db.departments.length;
+            document.getElementById('navCountResps').textContent = db.responsibles.length;
+        }
+
+        function renderMasterTable() {
+            const thead = document.getElementById('masterThead');
+            const tbody = document.getElementById('masterTbody');
+            const items = getFilteredMasterItems();
+
+            document.getElementById('printDocTitle').textContent = ui.tab === 'documents'
+                ? 'LISTA MESTRA DE DOCUMENTOS — ISO 9001:2015'
+                : 'CONTROLE DE REGISTROS — ISO 9001:2015';
+            document.getElementById('printTimestamp').textContent = new Date().toLocaleString('pt-BR');
+
+            if (ui.tab === 'documents') {
+                thead.innerHTML = `
+                    <tr>
+                        <th>Código</th>
+                        <th>Documento / Tipo</th>
+                        <th>Departamento</th>
+                        <th>Rev.</th>
+                        <th>Aprovação / Próx. Revisão</th>
+                        <th>Responsável</th>
+                        <th>Status</th>
+                        <th class="no-print" style="text-align:right;">Ações</th>
+                    </tr>
+                `;
+
+                if (!items.length) {
+                    tbody.innerHTML = emptyRow(8, 'Nenhum documento encontrado.');
+                    return;
+                }
+
+                tbody.innerHTML = items.map(doc => {
+                    const overdue = isDocOverdue(doc);
+                    const badgeClass = doc.status === 'Em Revisão' ? 'revisao' : (doc.status === 'Obsoleto' ? 'obsoleto' : 'vigente');
+                    return `
+                        <tr>
+                            <td><span class="code-badge">${esc(doc.code)}</span></td>
+                            <td>
+                                <strong style="color:var(--text-primary); display:block;">${esc(doc.title)}</strong>
+                                <span style="font-size:0.76rem; color:var(--text-muted);">${esc(doc.type)}${doc.location ? ' • ' + esc(doc.location) : ''}</span>
+                            </td>
+                            <td>${esc(doc.department)}</td>
+                            <td><strong>${esc(doc.revision)}</strong></td>
+                            <td>
+                                <div style="font-size:0.8rem;">Emissão: ${fmtDate(doc.issueDate)}</div>
+                                <div style="font-size:0.78rem; color:var(--text-muted);">Próx.: ${fmtDate(doc.nextReview)}</div>
+                                ${overdue ? '<span class="overdue-tag">Revisão vencida</span>' : ''}
+                            </td>
+                            <td>${esc(doc.owner)}</td>
+                            <td><span class="status-tag ${badgeClass}">${esc(doc.status)}</span></td>
+                            <td class="no-print" style="text-align:right; white-space:nowrap;">
+                                <button type="button" class="action-icon-btn" onclick="editDocument('${doc.id}')" title="Editar">
+                                    <svg class="svg-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                    </svg>
+                                </button>
+                                <button type="button" class="action-icon-btn danger" onclick="deleteDocument('${doc.id}')" title="Excluir">
+                                    <svg class="svg-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <polyline points="3 6 5 6 21 6"></polyline>
+                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                    </svg>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            } else {
+                thead.innerHTML = `
+                    <tr>
+                        <th>Código</th>
+                        <th>Registro / Referência</th>
+                        <th>Departamento</th>
+                        <th>Meio</th>
+                        <th>Local & Proteção</th>
+                        <th>Retenção</th>
+                        <th>Disposição</th>
+                        <th class="no-print" style="text-align:right;">Ações</th>
+                    </tr>
+                `;
+
+                if (!items.length) {
+                    tbody.innerHTML = emptyRow(8, 'Nenhum registro encontrado.');
+                    return;
+                }
+
+                tbody.innerHTML = items.map(reg => `
+                    <tr>
+                        <td><span class="code-badge">${esc(reg.code)}</span></td>
+                        <td>
+                            <strong style="color:var(--text-primary); display:block;">${esc(reg.name)}</strong>
+                            <span style="font-size:0.76rem; color:var(--text-muted);">Ref.: ${esc(reg.refDoc || '—')}${reg.owner ? ' • Resp.: ' + esc(reg.owner) : ''}</span>
+                        </td>
+                        <td>${esc(reg.department)}</td>
+                        <td><span class="status-tag vigente">${esc(reg.medium)}</span></td>
+                        <td>
+                            <div style="font-size:0.8rem;">${esc(reg.location)}</div>
+                            <div style="font-size:0.76rem; color:var(--text-muted);">${esc(reg.access)}</div>
+                        </td>
+                        <td><strong>${esc(reg.retention)}</strong></td>
+                        <td>${esc(reg.disposition)}</td>
+                        <td class="no-print" style="text-align:right; white-space:nowrap;">
+                            <button type="button" class="action-icon-btn" onclick="editRecord('${reg.id}')" title="Editar">
+                                <svg class="svg-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                </svg>
+                            </button>
+                            <button type="button" class="action-icon-btn danger" onclick="deleteRecord('${reg.id}')" title="Excluir">
+                                <svg class="svg-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                </svg>
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        function renderDepartments() {
+            const tbody = document.getElementById('deptTbody');
+            if (!tbody) return;
+            const q = document.getElementById('deptSearch').value.trim().toLowerCase();
+            const st = document.getElementById('deptStatusFilter').value;
+
+            const list = db.departments.filter(d => {
+                const mQ = !q || d.code.toLowerCase().includes(q) || d.name.toLowerCase().includes(q) || (d.description || '').toLowerCase().includes(q);
+                const mSt = !st || d.status === st;
+                return mQ && mSt;
+            });
+
+            if (!list.length) {
+                tbody.innerHTML = emptyRow(6, 'Nenhum departamento cadastrado.');
+                return;
+            }
+
+            tbody.innerHTML = list.map(d => {
+                const count = db.documents.filter(doc => doc.department === d.name).length +
+                              db.records.filter(reg => reg.department === d.name).length;
+                return `
+                    <tr>
+                        <td><span class="code-badge">${esc(d.code)}</span></td>
+                        <td><strong style="color:var(--text-primary);">${esc(d.name)}</strong></td>
+                        <td>${esc(d.description || '—')}</td>
+                        <td>${count}</td>
+                        <td><span class="status-tag ${d.status === 'Ativo' ? 'ativo' : 'inativo'}">${esc(d.status)}</span></td>
+                        <td style="text-align:right; white-space:nowrap;">
+                            <button type="button" class="action-icon-btn" onclick="editDepartment('${d.id}')" title="Editar">
+                                <svg class="svg-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                </svg>
+                            </button>
+                            <button type="button" class="action-icon-btn danger" onclick="deleteDepartment('${d.id}')" title="Excluir">
+                                <svg class="svg-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                </svg>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderResponsibles() {
+            const tbody = document.getElementById('respTbody');
+            if (!tbody) return;
+            const q = document.getElementById('respSearch').value.trim().toLowerCase();
+            const st = document.getElementById('respStatusFilter').value;
+
+            const list = db.responsibles.filter(r => {
+                const mQ = !q || r.name.toLowerCase().includes(q) || r.role.toLowerCase().includes(q) ||
+                           (r.department || '').toLowerCase().includes(q) || (r.email || '').toLowerCase().includes(q);
+                const mSt = !st || r.status === st;
+                return mQ && mSt;
+            });
+
+            if (!list.length) {
+                tbody.innerHTML = emptyRow(6, 'Nenhum responsável cadastrado.');
+                return;
+            }
+
+            tbody.innerHTML = list.map(r => `
+                <tr>
+                    <td><strong style="color:var(--text-primary);">${esc(r.name)}</strong></td>
+                    <td>${esc(r.role)}</td>
+                    <td>${esc(r.department)}</td>
+                    <td>${esc(r.email || '—')}</td>
+                    <td><span class="status-tag ${r.status === 'Ativo' ? 'ativo' : 'inativo'}">${esc(r.status)}</span></td>
+                    <td style="text-align:right; white-space:nowrap;">
+                        <button type="button" class="action-icon-btn" onclick="editResponsible('${r.id}')" title="Editar">
+                            <svg class="svg-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                            </svg>
+                        </button>
+                        <button type="button" class="action-icon-btn danger" onclick="deleteResponsible('${r.id}')" title="Excluir">
+                            <svg class="svg-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="3 6 5 6 21 6"></polyline>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            </svg>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function emptyRow(cols, msg) {
+            return `
+                <tr>
+                    <td colspan="${cols}">
+                        <div class="empty-box">
+                            <svg class="svg-36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14 2 14 8 20 8"></polyline>
+                            </svg>
+                            <div style="font-weight: 600;">${esc(msg)}</div>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }
+
+        // ======================================================================
+        // SELECTS AUXILIARES E CRUD
+        // ======================================================================
+        function fillSelects(selectedDept = '', selectedOwner = '') {
+            const activeDepts = db.departments.filter(d => d.status === 'Ativo');
+            const activeResps = db.responsibles.filter(r => r.status === 'Ativo');
+
+            const deptList = [...activeDepts.map(d => d.name)];
+            if (selectedDept && !deptList.includes(selectedDept)) deptList.unshift(selectedDept);
+            if (!deptList.length) deptList.push('Geral');
+
+            const deptHtml = deptList.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+            document.getElementById('docDept').innerHTML = deptHtml;
+            document.getElementById('regDept').innerHTML = deptHtml;
+            document.getElementById('respDept').innerHTML = deptHtml;
+
+            if (selectedDept) {
+                document.getElementById('docDept').value = selectedDept;
+                document.getElementById('regDept').value = selectedDept;
+                document.getElementById('respDept').value = selectedDept;
+            }
+
+            const respList = [...activeResps.map(r => r.name)];
+            if (selectedOwner && !respList.includes(selectedOwner)) respList.unshift(selectedOwner);
+            if (!respList.length) respList.push('Responsável SGQ');
+
+            document.getElementById('docOwner').innerHTML = respList.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+            document.getElementById('regOwner').innerHTML = '<option value="">— Opcional —</option>' +
+                respList.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+
+            if (selectedOwner) {
+                document.getElementById('docOwner').value = selectedOwner;
+                document.getElementById('regOwner').value = selectedOwner;
+            }
+        }
+
+        function openMasterModal() {
+            if (!requirePerm('edit')) return;
+            if (ui.tab === 'documents') {
+                document.getElementById('docId').value = '';
+                document.getElementById('docCode').value = '';
+                document.getElementById('docTitle').value = '';
+                document.getElementById('docType').value = 'Procedimento';
+                document.getElementById('docRev').value = 'Rev. 00';
+                document.getElementById('docStatus').value = 'Vigente';
+                document.getElementById('docLocation').value = '';
+
+                const now = new Date();
+                const next = new Date();
+                next.setFullYear(now.getFullYear() + 1);
+                document.getElementById('docIssue').value = now.toISOString().slice(0, 10);
+                document.getElementById('docReview').value = next.toISOString().slice(0, 10);
+                document.getElementById('docModalTitle').textContent = 'Novo Documento';
+
+                fillSelects();
+                openModal('docModal');
+            } else {
+                document.getElementById('regId').value = '';
+                document.getElementById('regCode').value = '';
+                document.getElementById('regRef').value = '';
+                document.getElementById('regName').value = '';
+                document.getElementById('regMedium').value = 'Digital';
+                document.getElementById('regLocation').value = '';
+                document.getElementById('regAccess').value = '';
+                document.getElementById('regRetention').value = '5 anos';
+                document.getElementById('regDisposition').value = 'Descarte Seguro';
+                document.getElementById('regModalTitle').textContent = 'Novo Registro';
+
+                fillSelects();
+                openModal('regModal');
+            }
+        }
+
+        function editDocument(id) {
+            if (!requirePerm('edit')) return;
+            const doc = db.documents.find(d => d.id === id);
+            if (!doc) return;
+            fillSelects(doc.department, doc.owner);
+            document.getElementById('docId').value = doc.id;
+            document.getElementById('docCode').value = doc.code;
+            document.getElementById('docTitle').value = doc.title;
+            document.getElementById('docType').value = doc.type;
+            document.getElementById('docDept').value = doc.department;
+            document.getElementById('docRev').value = doc.revision;
+            document.getElementById('docIssue').value = doc.issueDate;
+            document.getElementById('docReview').value = doc.nextReview;
+            document.getElementById('docOwner').value = doc.owner;
+            document.getElementById('docStatus').value = doc.status;
+            document.getElementById('docLocation').value = doc.location || '';
+            document.getElementById('docModalTitle').textContent = `Editar Documento — ${doc.code}`;
+            openModal('docModal');
+        }
+
+        function saveDocument(e) {
+            e.preventDefault();
+            if (!requirePerm('edit')) return;
+
+            const id = document.getElementById('docId').value;
+            const item = {
+                id: id || 'doc-' + Date.now(),
+                code: document.getElementById('docCode').value.trim().toUpperCase(),
+                title: document.getElementById('docTitle').value.trim(),
+                type: document.getElementById('docType').value,
+                department: document.getElementById('docDept').value,
+                revision: document.getElementById('docRev').value.trim(),
+                issueDate: document.getElementById('docIssue').value,
+                nextReview: document.getElementById('docReview').value,
+                owner: document.getElementById('docOwner').value,
+                status: document.getElementById('docStatus').value,
+                location: document.getElementById('docLocation').value.trim()
+            };
+
+            if (id) {
+                const idx = db.documents.findIndex(d => d.id === id);
+                if (idx !== -1) db.documents[idx] = item;
+                toast('Documento atualizado.', 'success');
+            } else {
+                db.documents.unshift(item);
+                toast('Documento adicionado à Lista Mestra.', 'success');
+            }
+            saveDB();
+            renderAll();
+            closeModal('docModal');
+        }
+
+        function deleteDocument(id) {
+            if (!requirePerm('delete')) return;
+            const doc = db.documents.find(d => d.id === id);
+            if (!doc) return;
+            confirmDialog('Excluir Documento', `Remover "${doc.code} - ${doc.title}"?`, () => {
+                db.documents = db.documents.filter(d => d.id !== id);
+                saveDB();
+                renderAll();
+                toast('Documento excluído.', 'warning');
+            });
+        }
+
+        function editRecord(id) {
+            if (!requirePerm('edit')) return;
+            const reg = db.records.find(r => r.id === id);
+            if (!reg) return;
+            fillSelects(reg.department, reg.owner || '');
+            document.getElementById('regId').value = reg.id;
+            document.getElementById('regCode').value = reg.code;
+            document.getElementById('regRef').value = reg.refDoc || '';
+            document.getElementById('regName').value = reg.name;
+            document.getElementById('regDept').value = reg.department;
+            document.getElementById('regOwner').value = reg.owner || '';
+            document.getElementById('regMedium').value = reg.medium;
+            document.getElementById('regLocation').value = reg.location;
+            document.getElementById('regAccess').value = reg.access;
+            document.getElementById('regRetention').value = reg.retention;
+            document.getElementById('regDisposition').value = reg.disposition;
+            document.getElementById('regModalTitle').textContent = `Editar Registro — ${reg.code}`;
+            openModal('regModal');
+        }
+
+        function saveRecord(e) {
+            e.preventDefault();
+            if (!requirePerm('edit')) return;
+
+            const id = document.getElementById('regId').value;
+            const item = {
+                id: id || 'reg-' + Date.now(),
+                code: document.getElementById('regCode').value.trim().toUpperCase(),
+                refDoc: document.getElementById('regRef').value.trim().toUpperCase(),
+                name: document.getElementById('regName').value.trim(),
+                department: document.getElementById('regDept').value,
+                owner: document.getElementById('regOwner').value,
+                medium: document.getElementById('regMedium').value,
+                location: document.getElementById('regLocation').value.trim(),
+                access: document.getElementById('regAccess').value.trim(),
+                retention: document.getElementById('regRetention').value.trim(),
+                disposition: document.getElementById('regDisposition').value
+            };
+
+            if (id) {
+                const idx = db.records.findIndex(r => r.id === id);
+                if (idx !== -1) db.records[idx] = item;
+                toast('Registro atualizado.', 'success');
+            } else {
+                db.records.unshift(item);
+                toast('Registro adicionado.', 'success');
+            }
+            saveDB();
+            renderAll();
+            closeModal('regModal');
+        }
+
+        function deleteRecord(id) {
+            if (!requirePerm('delete')) return;
+            const reg = db.records.find(r => r.id === id);
+            if (!reg) return;
+            confirmDialog('Excluir Registro', `Remover "${reg.code} - ${reg.name}"?`, () => {
+                db.records = db.records.filter(r => r.id !== id);
+                saveDB();
+                renderAll();
+                toast('Registro excluído.', 'warning');
+            });
+        }
+
+        function openDeptModal() {
+            if (!requirePerm('edit')) return;
+            document.getElementById('deptId').value = '';
+            document.getElementById('deptCode').value = '';
+            document.getElementById('deptName').value = '';
+            document.getElementById('deptDesc').value = '';
+            document.getElementById('deptStatus').value = 'Ativo';
+            document.getElementById('deptModalTitle').textContent = 'Novo Departamento';
+            openModal('deptModal');
+        }
+
+        function editDepartment(id) {
+            if (!requirePerm('edit')) return;
+            const d = db.departments.find(item => item.id === id);
+            if (!d) return;
+            document.getElementById('deptId').value = d.id;
+            document.getElementById('deptCode').value = d.code;
+            document.getElementById('deptName').value = d.name;
+            document.getElementById('deptDesc').value = d.description || '';
+            document.getElementById('deptStatus').value = d.status;
+            document.getElementById('deptModalTitle').textContent = `Editar Departamento — ${d.code}`;
+            openModal('deptModal');
+        }
+
+        function saveDepartment(e) {
+            e.preventDefault();
+            if (!requirePerm('edit')) return;
+
+            const id = document.getElementById('deptId').value;
+            const item = {
+                id: id || 'dep-' + Date.now(),
+                code: document.getElementById('deptCode').value.trim().toUpperCase(),
+                name: document.getElementById('deptName').value.trim(),
+                description: document.getElementById('deptDesc').value.trim(),
+                status: document.getElementById('deptStatus').value
+            };
+            if (id) {
+                const idx = db.departments.findIndex(d => d.id === id);
+                if (idx !== -1) db.departments[idx] = item;
+                toast('Departamento atualizado.', 'success');
+            } else {
+                db.departments.unshift(item);
+                toast('Departamento cadastrado.', 'success');
+            }
+            saveDB();
+            renderAll();
+            closeModal('deptModal');
+        }
+
+        function deleteDepartment(id) {
+            if (!requirePerm('delete')) return;
+            const d = db.departments.find(item => item.id === id);
+            if (!d) return;
+            confirmDialog('Excluir Departamento', `Remover o departamento "${d.name}"?`, () => {
+                db.departments = db.departments.filter(item => item.id !== id);
+                saveDB();
+                renderAll();
+                toast('Departamento excluído.', 'warning');
+            });
+        }
+
+        function openRespModal() {
+            if (!requirePerm('edit')) return;
+            fillSelects();
+            document.getElementById('respId').value = '';
+            document.getElementById('respName').value = '';
+            document.getElementById('respRole').value = '';
+            document.getElementById('respEmail').value = '';
+            document.getElementById('respStatus').value = 'Ativo';
+            document.getElementById('respModalTitle').textContent = 'Novo Responsável';
+            openModal('respModal');
+        }
+
+        function editResponsible(id) {
+            if (!requirePerm('edit')) return;
+            const r = db.responsibles.find(item => item.id === id);
+            if (!r) return;
+            fillSelects(r.department);
+            document.getElementById('respId').value = r.id;
+            document.getElementById('respName').value = r.name;
+            document.getElementById('respRole').value = r.role;
+            document.getElementById('respDept').value = r.department;
+            document.getElementById('respEmail').value = r.email || '';
+            document.getElementById('respStatus').value = r.status;
+            document.getElementById('respModalTitle').textContent = 'Editar Responsável';
+            openModal('respModal');
+        }
+
+        function saveResponsible(e) {
+            e.preventDefault();
+            if (!requirePerm('edit')) return;
+
+            const id = document.getElementById('respId').value;
+            const item = {
+                id: id || 'res-' + Date.now(),
+                name: document.getElementById('respName').value.trim(),
+                role: document.getElementById('respRole').value.trim(),
+                department: document.getElementById('respDept').value,
+                email: document.getElementById('respEmail').value.trim(),
+                status: document.getElementById('respStatus').value
+            };
+            if (id) {
+                const idx = db.responsibles.findIndex(r => r.id === id);
+                if (idx !== -1) db.responsibles[idx] = item;
+                toast('Responsável atualizado.', 'success');
+            } else {
+                db.responsibles.unshift(item);
+                toast('Responsável cadastrado.', 'success');
+            }
+            saveDB();
+            renderAll();
+            closeModal('respModal');
+        }
+
+        function deleteResponsible(id) {
+            if (!requirePerm('delete')) return;
+            const r = db.responsibles.find(item => item.id === id);
+            if (!r) return;
+            confirmDialog('Excluir Responsável', `Remover "${r.name}"?`, () => {
+                db.responsibles = db.responsibles.filter(item => item.id !== id);
+                saveDB();
+                renderAll();
+                toast('Responsável excluído.', 'warning');
+            });
+        }
+
+        // ======================================================================
+        // CONFIGURAÇÕES, CSV, JSON E UTILITÁRIOS
+        // ======================================================================
+        function saveSettingsForm(e) {
+            e.preventDefault();
+            if (!requirePerm('settings')) return;
+
+            db.settings.company = document.getElementById('cfgCompany').value.trim() || 'Organização';
+            db.settings.standard = document.getElementById('cfgStandard').value.trim() || 'ISO 9001:2015';
+            db.settings.alertDays = parseInt(document.getElementById('cfgAlertDays').value, 10) || 0;
+            saveDB();
+            applySettingsToDOM();
+            toast('Configurações salvas.', 'success');
+        }
+
+        function applySettingsToDOM() {
+            const label = `${db.settings.company} • ${db.settings.standard}`;
+            document.getElementById('sidebarOrgTitle').textContent = db.settings.company;
+            document.getElementById('pageSubheading').textContent = label;
+            document.getElementById('footerCompanyText').textContent = label;
+            document.getElementById('printCompanyLabel').textContent = label;
+        }
+
+
+        /* ===== VISUALIZACAO / IMPRESSAO DO RELATORIO ===== */
+        function openPrintPreview(){
+            const items = getFilteredMasterItems();
+            const isDoc = ui.tab === 'documents';
+            const company = (db.settings && db.settings.company) ? db.settings.company : 'SGQ';
+            const title = isDoc ? 'Lista Mestra de Documentos' : 'Controle de Registros';
+            const subtitle = isDoc ? 'ISO 9001:2015 &nbsp;•&nbsp; Cláusula 7.5 — Informação documentada' : 'ISO 9001:2015 &nbsp;•&nbsp; Cláusula 7.5 — Controle de registros';
+            const emitted = new Date().toLocaleString('pt-BR');
+            const sheet = document.getElementById('printSheet');
+            document.getElementById('printPreviewSubtitle').textContent = title + ' — ' + items.length + ' ' + (items.length === 1 ? 'item' : 'itens') + ' • ' + company;
+            let head = '', rows = '';
+            if (isDoc){
+                head = '<tr><th style="width:11%">Código</th><th style="width:24%">Título</th><th style="width:10%">Tipo</th><th style="width:11%">Departamento</th><th style="width:7%">Revisão</th><th style="width:9%">Emissão</th><th style="width:10%">Próx. Revisão</th><th style="width:10%">Responsável</th><th style="width:8%">Status</th></tr>';
+                rows = items.map(d => '<tr><td><strong>' + esc(d.code) + '</strong></td><td>' + esc(d.title) + '</td><td>' + esc(d.type) + '</td><td>' + esc(d.department) + '</td><td class="num">' + esc(d.revision) + '</td><td class="num">' + esc(fmtDate(d.issueDate)) + '</td><td class="num">' + esc(fmtDate(d.nextReview)) + '</td><td>' + esc(d.owner) + '</td><td class="num"><span class="print-tag">' + esc(d.status) + '</span></td></tr>').join('');
+            } else {
+                head = '<tr><th style="width:10%">Código</th><th style="width:20%">Registro</th><th style="width:11%">Referência</th><th style="width:11%">Departamento</th><th style="width:11%">Responsável</th><th style="width:8%">Meio</th><th style="width:10%">Local</th><th style="width:9%">Retenção</th><th style="width:10%">Disposição</th></tr>';
+                rows = items.map(r => '<tr><td><strong>' + esc(r.code) + '</strong></td><td>' + esc(r.name) + '</td><td>' + esc(r.refDoc) + '</td><td>' + esc(r.department) + '</td><td>' + esc(r.owner) + '</td><td>' + esc(r.medium) + '</td><td>' + esc(r.location) + '</td><td>' + esc(r.retention) + '</td><td>' + esc(r.disposition) + '</td></tr>').join('');
+            }
+            sheet.innerHTML =
+              '<div class="print-report-head"><div><div class="print-company">' + esc(company) + '</div><h2>' + title + '</h2><div class="print-sub">' + subtitle + '</div></div>'
+              + '<div class="print-report-meta"><strong>Emitido em</strong><br>' + emitted + '<br><strong>Página</strong> — conforme impressão</div></div>'
+              + '<div class="print-summary"><span>Total: <b>' + items.length + ' ' + (items.length === 1 ? 'item' : 'itens') + '</b></span><span>Aba: <b>' + (isDoc ? 'Documentos' : 'Registros') + '</b></span><span>Filtros aplicados: <b>' + esc(currentFilterLabel()) + '</b></span></div>'
+              + (items.length ? '<table class="print-table"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table>' : '<div class="print-empty">Nenhum item encontrado com os filtros atuais.</div>')
+              + '<div class="print-foot"><span>© ' + new Date().getFullYear() + ' Partner Sistemas Modulares. Todos os direitos reservados. • Documento controlado — ' + esc(company) + ' • Sistema de Gestão da Qualidade</span><span>Gerado em ' + emitted + '</span></div>'
+              + '<div class="print-sign"><div>Elaborado por<br><br>__________________________________</div><div>Aprovado por<br><br>__________________________________</div></div>';
+            applyPrintPreviewOptions();
+            document.getElementById('printPreviewModal').classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+        function currentFilterLabel(){
+            try {
+                const parts = [];
+                const s = (ui.masterSearch || '').trim(); if (s) parts.push('busca: ' + s);
+                if (ui.masterDepartment && ui.masterDepartment !== 'all') parts.push('depto.: ' + ui.masterDepartment);
+                if (ui.masterStatus && ui.masterStatus !== 'all') parts.push('status: ' + ui.masterStatus);
+                return parts.length ? parts.join(' • ') : 'nenhum (lista completa)';
+            } catch(e){ return 'lista atual'; }
+        }
+        function applyPrintPreviewOptions(){
+            const sheet = document.getElementById('printSheet');
+            if (!sheet) return;
+            sheet.dataset.orientation = document.getElementById('printOrientation').value;
+            sheet.dataset.scale = document.getElementById('printScale').value;
+        }
+        function closePrintPreview(){
+            document.getElementById('printPreviewModal').classList.remove('open');
+            document.body.style.overflow = '';
+        }
+        function confirmPrintReport(){ window.print(); }
+        document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closePrintPreview(); });
+        document.getElementById('printPreviewModal').addEventListener('click', function(e){ if (e.target === this) closePrintPreview(); });
+
+        function exportCSV() {
+            const items = getFilteredMasterItems();
+            if (!items.length) {
+                toast('Não há itens para exportar.', 'warning');
+                return;
+            }
+
+            let headers = [];
+            let rows = [];
+            let name = '';
+
+            if (ui.tab === 'documents') {
+                headers = ['Código', 'Título', 'Tipo', 'Departamento', 'Revisão', 'Emissão', 'Próxima Revisão', 'Responsável', 'Status', 'Local'];
+                rows = items.map(d => [d.code, d.title, d.type, d.department, d.revision, fmtDate(d.issueDate), fmtDate(d.nextReview), d.owner, d.status, d.location]);
+                name = `lista_mestra_documentos_${todayISO()}.csv`;
+            } else {
+                headers = ['Código', 'Nome do Registro', 'Referência', 'Departamento', 'Responsável', 'Meio', 'Local', 'Proteção', 'Retenção', 'Disposição'];
+                rows = items.map(r => [r.code, r.name, r.refDoc, r.department, r.owner, r.medium, r.location, r.access, r.retention, r.disposition]);
+                name = `controle_registros_${todayISO()}.csv`;
+            }
+
+            const csv = '\uFEFF' + [
+                headers.join(';'),
+                ...rows.map(row => row.map(cell => `"${String(cell || '').replace(/"/g, '""')}"`).join(';'))
+            ].join('\r\n');
+
+            triggerDownload(csv, name, 'text/csv;charset=utf-8;');
+            toast('CSV exportado com sucesso.', 'success');
+        }
+
+        function exportBackupJSON() {
+            if (!requirePerm('settings')) return;
+            const content = JSON.stringify({ exportedAt: new Date().toISOString(), ...db }, null, 2);
+            triggerDownload(content, `backup_sgq_${todayISO()}.json`, 'application/json;charset=utf-8;');
+            toast('Backup JSON exportado.', 'success');
+        }
+
+        function importBackupJSON(e) {
+            if (!requirePerm('settings')) return;
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    if (!Array.isArray(parsed.documents) || !Array.isArray(parsed.records)) {
+                        throw new Error('Formato inválido');
+                    }
+                    db.settings = { ...SAMPLE_DATA.settings, ...(parsed.settings || {}) };
+                    db.departments = Array.isArray(parsed.departments) ? parsed.departments : [];
+                    db.responsibles = Array.isArray(parsed.responsibles) ? parsed.responsibles : [];
+                    db.documents = parsed.documents;
+                    db.records = parsed.records;
+                    if (Array.isArray(parsed.users) && parsed.users.length) db.users = parsed.users;
+                    if (parsed.rolePerms && typeof parsed.rolePerms === 'object') db.rolePerms = parsed.rolePerms;
+                    saveDB();
+                    applySettingsToDOM();
+                    renderAll();
+                    toast('Backup restaurado com sucesso.', 'success');
+                } catch (err) {
+                    toast('Arquivo JSON inválido.', 'error');
+                } finally {
+                    e.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function restoreSampleData() {
+            if (!requirePerm('settings')) return;
+            confirmDialog('Restaurar Dados de Exemplo', 'Substituir os dados atuais pelos dados de exemplo da ISO 9001?', () => {
+                cloneSampleIntoDB();
+                saveDB();
+                applySettingsToDOM();
+                resetMasterFilters();
+                renderAll();
+                toast('Dados de exemplo restaurados.', 'success');
+            });
+        }
+
+        function clearAllSystemData() {
+            if (!requirePerm('settings')) return;
+            confirmDialog('Limpar Tudo', 'Apagar todos os documentos, registros, departamentos e responsáveis?', () => {
+                db.departments = [];
+                db.responsibles = [];
+                db.documents = [];
+                db.records = [];
+                saveDB();
+                renderAll();
+                toast('Base de dados limpa.', 'warning');
+            });
+        }
+
+        function triggerDownload(content, filename, mime) {
+            const blob = new Blob([content], { type: mime });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.add('open');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('open');
+        }
+
+        function confirmDialog(title, text, onYes) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmText').textContent = text;
+            const btn = document.getElementById('confirmOkBtn');
+            btn.onclick = () => {
+                closeModal('confirmModal');
+                onYes();
+            };
+            openModal('confirmModal');
+        }
+
+        function toast(message, type = 'info') {
+            const stack = document.getElementById('toastStack');
+            const el = document.createElement('div');
+            el.className = `toast-msg ${type}`;
+            el.textContent = message;
+            stack.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.2s ease';
+                setTimeout(() => el.remove(), 220);
+            }, 3000);
+        }
+
+        function fmtDate(iso) {
+            if (!iso) return '—';
+            const parts = iso.split('-');
+            return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : iso;
+        }
+
+        function todayISO() {
+            return new Date().toISOString().slice(0, 10);
+        }
+
+        function esc(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+    </script>
+</body>
+</html>
