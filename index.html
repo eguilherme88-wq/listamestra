@@ -960,6 +960,11 @@
         .cat-auto-info .ok { color:#16a34a; font-weight:700; }
         .cat-auto-info .bad { color:#dc2626; font-weight:700; }
         .cat-auto-info .muted { color:var(--text-muted); }
+        .sortable-th { cursor:pointer; user-select:none; white-space:nowrap; }
+        .sortable-th:hover { color:var(--primary, #2563eb); }
+        .sortable-th .sort-arrow { font-size:.7rem; opacity:.45; margin-left:2px; }
+        .sortable-th.sorted { color:var(--primary, #2563eb); }
+        .sortable-th.sorted .sort-arrow { opacity:1; }
         .field-hint { display:block; margin-top:4px; font-size:.74rem; color:var(--text-muted); }
         .reg-system-box { border:1px dashed var(--primary, #2563eb); border-radius:10px; padding:10px 12px; background:var(--primary-soft, rgba(37,99,235,.06)); }
         .sys-chip { display:inline-block; margin-top:3px; font-size:.74rem; font-weight:600; color:var(--text-primary); }
@@ -2966,7 +2971,37 @@
             return revDate < today;
         }
 
+        // ===== Ordenação da Lista Mestra (clique no título da coluna) =====
+        const masterSort = { documents: { key: 'code', dir: 'asc' }, records: { key: 'code', dir: 'asc' } };
+        function sortTh(label, key) {
+            const st = masterSort[ui.tab === 'documents' ? 'documents' : 'records'];
+            const active = st.key === key;
+            const arrow = active ? (st.dir === 'asc' ? '▲' : '▼') : '⇅';
+            const title = active ? (st.dir === 'asc' ? 'Ordem crescente — clique para decrescente' : 'Ordem decrescente — clique para crescente') : 'Clique para ordenar';
+            return `<th class="sortable-th${active ? ' sorted' : ''}" onclick="setMasterSort('${key}')" title="${title}">${label} <span class="sort-arrow no-print">${arrow}</span></th>`;
+        }
+        function setMasterSort(key) {
+            const st = masterSort[ui.tab === 'documents' ? 'documents' : 'records'];
+            if (st.key === key) st.dir = st.dir === 'asc' ? 'desc' : 'asc';
+            else { st.key = key; st.dir = 'asc'; }
+            renderMasterTable();
+        }
+        function sortMasterItems(items) {
+            const st = masterSort[ui.tab === 'documents' ? 'documents' : 'records'];
+            const mult = st.dir === 'asc' ? 1 : -1;
+            return items.slice().sort((a, b) => {
+                const va = String(a[st.key] ?? ''), vb = String(b[st.key] ?? '');
+                if (!va && vb) return 1;          // vazios sempre no fim
+                if (va && !vb) return -1;
+                return mult * va.localeCompare(vb, 'pt-BR', { numeric: true, sensitivity: 'base' });
+            });
+        }
+
         function getFilteredMasterItems() {
+            return sortMasterItems(getFilteredMasterItemsRaw());
+        }
+
+        function getFilteredMasterItemsRaw() {
             const q = document.getElementById('filterSearch').value.trim().toLowerCase();
             const dept = document.getElementById('filterDept').value;
             const extra = document.getElementById('filterStatusOrType').value;
@@ -3048,13 +3083,13 @@
             if (ui.tab === 'documents') {
                 thead.innerHTML = `
                     <tr>
-                        <th>Código</th>
-                        <th>Documento / Tipo</th>
-                        <th>Departamento</th>
-                        <th>Rev.</th>
-                        <th>Aprovação / Próx. Revisão</th>
-                        <th>Responsável</th>
-                        <th>Status</th>
+                        ${sortTh('Código', 'code')}
+                        ${sortTh('Documento / Tipo', 'title')}
+                        ${sortTh('Departamento', 'department')}
+                        ${sortTh('Rev.', 'revision')}
+                        ${sortTh('Aprovação / Próx. Revisão', 'nextReview')}
+                        ${sortTh('Responsável', 'owner')}
+                        ${sortTh('Status', 'status')}
                         <th class="no-print" style="text-align:right;">Ações</th>
                     </tr>
                 `;
@@ -3103,13 +3138,13 @@
             } else {
                 thead.innerHTML = `
                     <tr>
-                        <th>Código</th>
-                        <th>Registro / Referência</th>
-                        <th>Departamento</th>
-                        <th>Meio</th>
-                        <th>Local & Proteção</th>
-                        <th>Retenção</th>
-                        <th>Disposição</th>
+                        ${sortTh('Código', 'code')}
+                        ${sortTh('Registro / Referência', 'name')}
+                        ${sortTh('Departamento', 'department')}
+                        ${sortTh('Meio', 'medium')}
+                        ${sortTh('Local &amp; Proteção', 'location')}
+                        ${sortTh('Retenção', 'retention')}
+                        ${sortTh('Disposição', 'disposition')}
                         <th class="no-print" style="text-align:right;">Ações</th>
                     </tr>
                 `;
