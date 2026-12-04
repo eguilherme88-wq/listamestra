@@ -942,6 +942,10 @@
 .lm-link { color: var(--primary, #2563eb); text-decoration: underline; word-break: break-all; }
         .lm-link:hover { opacity: .8; }
         @media print { .lm-link { color: inherit; } }
+        .cat-auto-info { margin-top:8px; padding:10px 12px; border-radius:10px; font-size:.8rem; line-height:1.5; background:var(--primary-soft, rgba(37,99,235,.06)); border:1px solid var(--border-color, rgba(127,127,127,.25)); color:var(--text-primary); }
+        .cat-auto-info .ok { color:#16a34a; font-weight:700; }
+        .cat-auto-info .bad { color:#dc2626; font-weight:700; }
+        .cat-auto-info .muted { color:var(--text-muted); }
         .field-hint { display:block; margin-top:4px; font-size:.74rem; color:var(--text-muted); }
         .reg-system-box { border:1px dashed var(--primary, #2563eb); border-radius:10px; padding:10px 12px; background:var(--primary-soft, rgba(37,99,235,.06)); }
         .sys-chip { display:inline-block; margin-top:3px; font-size:.74rem; font-weight:600; color:var(--text-primary); }
@@ -2278,8 +2282,12 @@
                     </div>
                     <div class="form-group" id="catUrlGroup">
                         <label for="catUrl">Endereço do sistema (link)</label>
-                        <input type="text" id="catUrl" class="form-control" placeholder="https://...">
-                        <small class="field-hint">Opcional. Links que começam com este endereço já vêm com o sistema selecionado.</small>
+                        <div style="display:flex; gap:8px;">
+                            <input type="text" id="catUrl" class="form-control" placeholder="Cole o link do sistema (https://...)" oninput="scheduleIdentifySystem()" style="flex:1;">
+                            <button type="button" class="btn btn-outline" onclick="identifySystemFromUrl()" title="Identificar o sistema pelo link">🔍 Identificar</button>
+                        </div>
+                        <small class="field-hint">Ao colar o link, o sistema é identificado: nome, descrição, registros vinculados e se está no ar.</small>
+                        <div id="catAutoInfo" class="cat-auto-info" style="display:none;"></div>
                     </div>
                     <div class="form-group">
                         <label for="catDesc">Descrição</label>
@@ -3994,6 +4002,8 @@
             document.getElementById('catDesc').value = item ? (item.description || '') : '';
             document.getElementById('catStatus').value = item ? item.status : 'Ativo';
             document.getElementById('catUrlGroup').style.display = def.hasUrl ? '' : 'none';
+            const info = document.getElementById('catAutoInfo'); info.style.display = 'none'; info.innerHTML = '';
+            ['catName', 'catDesc'].forEach(fid => { const el = document.getElementById(fid); el.dataset.auto = ''; el.oninput = () => { el.dataset.auto = ''; }; });
             document.getElementById('catNameLabel').innerHTML = esc(def.singular) + ' <span class="req">*</span>';
             document.getElementById('catModalTitle').textContent = item ? `Editar ${def.singular} — ${item.name}` : def.novo;
             openModal('catModal');
@@ -4052,6 +4062,96 @@
                 renderAll();
                 toast(`${def.singular} excluído.`, 'warning');
             });
+        }
+
+        // ===== Identificação automática do sistema pelo link =====
+        let identifyTimer = null, identifySeq = 0;
+        function scheduleIdentifySystem() {
+            clearTimeout(identifyTimer);
+            identifyTimer = setTimeout(identifySystemFromUrl, 700);
+        }
+        function normLink(u) { return String(u || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/+$/, ''); }
+        function cleanLabel(t) { return String(t || '').replace(/^[^\p{L}\p{N}]+/u, '').trim(); }
+        function setAutoField(id, value) {
+            const el = document.getElementById(id);
+            if (!value) return;
+            if (!el.value.trim() || el.dataset.auto === '1') { el.value = value; el.dataset.auto = '1'; }
+        }
+        async function identifySystemFromUrl() {
+            clearTimeout(identifyTimer);
+            const info = document.getElementById('catAutoInfo');
+            let raw = document.getElementById('catUrl').value.trim();
+            if (!raw) { info.style.display = 'none'; return; }
+            if (/^www\./i.test(raw)) raw = 'https://' + raw;
+            let url;
+            try { url = new URL(raw); if (!/^https?:$/.test(url.protocol)) throw 0; }
+            catch (e) { info.style.display = ''; info.innerHTML = '<span class="bad">Link inválido.</span> <span class="muted">Use um endereço começando com https://</span>'; return; }
+            const seq = ++identifySeq;
+            const currentId = document.getElementById('catId').value;
+
+            // Registros da Lista Mestra que já usam este link
+            const linked = db.records.filter(r => isLinkText(r.location) && normLink(r.location).startsWith(normLink(url.href)));
+            const dup = (db.systems || []).find(it => it.id !== currentId && it.url && normLink(it.url) === normLink(url.href));
+
+            info.style.display = '';
+            info.innerHTML = '⏳ Verificando o sistema…';
+
+            let online = false, details = false, appName = '', appDesc = '', screen = '', moduleName = '', screenFound = null;
+            try {
+                const res = await fetch(url.href.split('#')[0], { cache: 'no-store' });
+                online = res.ok;
+                if (res.ok) {
+                    const html = await res.text();
+                    details = true;
+                    const doc = new DOMParser().parseFromString(html, 'text/html');
+                    appName = (doc.querySelector('meta[property="og:title"]') || {}).content || doc.title || '';
+                    appDesc = (doc.querySelector('meta[name="description"]') || doc.querySelector('meta[property="og:description"]') || {}).content || '';
+                    const man = doc.querySelector('link[rel="manifest"]');
+                    if (man && man.getAttribute('href')) {
+                        try {
+                            const mres = await fetch(new URL(man.getAttribute('href'), url.href).href, { cache: 'no-store' });
+                            if (mres.ok) { const m = await mres.json(); appName = m.name || m.short_name || appName; appDesc = appDesc || m.description || ''; }
+                        } catch (e) {}
+                    }
+                    // Tela indicada no link (#pagina=<aba>) — procura o nome da aba no próprio sistema
+                    const hm = /#pagina=([\w-]+)/.exec(url.hash);
+                    if (hm) {
+                        const tab = hm[1].replace(/[-]/g, '\\-');
+                        const tm = new RegExp('id:\\s*["\']' + tab + '["\']\\s*,\\s*name:\\s*["\']([^"\']+)["\']').exec(html);
+                        screenFound = !!tm;
+                        if (tm) screen = cleanLabel(tm[1]);
+                        const modId = hm[1].split('-')[0];
+                        const mm = new RegExp('id:\\s*["\']' + modId + '["\']\\s*,\\s*name:\\s*["\']([^"\']+)["\']').exec(html);
+                        if (mm) moduleName = cleanLabel(mm[1]);
+                    }
+                }
+            } catch (e) {
+                // Outro domínio sem permissão de leitura (CORS): ao menos verifica se responde
+                try { await fetch(url.href, { mode: 'no-cors', cache: 'no-store' }); online = true; } catch (e2) { online = false; }
+            }
+            if (seq !== identifySeq) return; // chegou outra verificação mais nova
+
+            if (!appName) appName = url.hostname;
+            appName = cleanLabel(appName);
+            const name = screen ? `${appName} — ${screen}` : appName;
+            let desc = '';
+            if (screen) desc = `Tela "${screen}"${moduleName && moduleName !== screen ? ` do módulo ${moduleName}` : ''} — ${appName}`;
+            else if (appDesc) desc = appDesc;
+            else desc = `Sistema em ${url.hostname}`;
+            if (desc.length > 160) desc = desc.slice(0, 157) + '…';
+
+            setAutoField('catName', name);
+            setAutoField('catDesc', desc);
+            document.getElementById('catStatus').value = online ? 'Ativo' : 'Inativo';
+
+            const lines = [];
+            lines.push(online ? '<span class="ok">● Sistema no ar</span> — status definido como <b>Ativo</b>.' : '<span class="bad">● Sistema não respondeu</span> — status definido como <b>Inativo</b>.');
+            lines.push(`🖥️ <b>${esc(name)}</b>`);
+            if (screenFound === false) lines.push('<span class="bad">⚠️ A tela indicada no link não foi encontrada no sistema.</span>');
+            if (!details && online) lines.push('<span class="muted">O sistema não permite leitura dos detalhes; nome e descrição foram montados pelo endereço.</span>');
+            lines.push(`📁 <b>${linked.length}</b> registro(s) da Lista Mestra usam este link${linked.length ? ': <span class="muted">' + linked.slice(0, 5).map(r => esc(r.code)).join(', ') + (linked.length > 5 ? '…' : '') + '</span>' : '.'}`);
+            if (dup) lines.push(`<span class="bad">⚠️ Este link já está cadastrado como "${esc(dup.name)}".</span>`);
+            info.innerHTML = lines.join('<br>');
         }
 
         function catalogOptions(kind, selected, placeholder) {
