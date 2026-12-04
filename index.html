@@ -3387,6 +3387,12 @@
                 delete db.settings.logo; saveDB();
             }
         }
+        function snapshotLogos(){
+            migrateLegacyLogo();
+            const out = {}; const st = (db && db.settings) || {};
+            ['logoAdmin','logoUser'].forEach(k => { if (k in st) out[k] = validLogo(st[k]); });
+            return out;
+        }
         function getLogoFor(target){ migrateLegacyLogo(); return (db && db.settings) ? validLogo(db.settings[logoKey(target)]) : ''; }
         function roleTarget(role){ return role === 'admin' ? 'admin' : 'user'; }
         // Logo do usuário logado (usada no menu e na impressão)
@@ -3565,7 +3571,16 @@
                     if (!Array.isArray(parsed.documents) || !Array.isArray(parsed.records)) {
                         throw new Error('Formato inválido');
                     }
+                    const keptLogos = snapshotLogos();
                     db.settings = { ...SAMPLE_DATA.settings, ...(parsed.settings || {}) };
+                    delete db.settings.logo;
+                    // Logomarcas: só o Administrador pode trazê-las de um backup; os demais mantêm as atuais
+                    if (!isAdminUser()) { delete db.settings.logoAdmin; delete db.settings.logoUser; Object.assign(db.settings, keptLogos); }
+                    else {
+                        const ps = parsed.settings || {};
+                        if (!('logoAdmin' in ps) && !('logoUser' in ps) && validLogo(ps.logo)) { db.settings.logoAdmin = ps.logo; db.settings.logoUser = ps.logo; }
+                        ['logoAdmin','logoUser'].forEach(k => { if (k in db.settings) db.settings[k] = validLogo(db.settings[k]); else if (k in keptLogos) db.settings[k] = keptLogos[k]; });
+                    }
                     db.departments = Array.isArray(parsed.departments) ? parsed.departments : [];
                     db.responsibles = Array.isArray(parsed.responsibles) ? parsed.responsibles : [];
                     db.documents = parsed.documents;
@@ -3588,7 +3603,9 @@
         function restoreSampleData() {
             if (!requirePerm('settings')) return;
             confirmDialog('Restaurar Dados de Exemplo', 'Substituir os dados atuais pelos dados de exemplo da ISO 9001?', () => {
+                const keptLogos = snapshotLogos();
                 cloneSampleIntoDB();
+                Object.assign(db.settings, keptLogos); // logomarcas não fazem parte dos dados de exemplo
                 saveDB();
                 applySettingsToDOM();
                 resetMasterFilters();
