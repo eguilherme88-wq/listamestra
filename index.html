@@ -4,6 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SGQ - Lista Mestra de Documentos e Registros (ISO 9001:2015)</title>
+    <!-- PWA: instalação isolada (escopo /listamestra/) -->
+    <link rel="manifest" href="./manifest.webmanifest">
+    <meta name="theme-color" content="#2563eb">
+    <meta name="application-name" content="Lista Mestra">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Lista Mestra">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
     <style>
         /* ==========================================================================
            1. VARIÁVEIS DE TEMA (CLARO / ESCURO) & TOKENS CORPORATIVOS
@@ -1314,6 +1324,24 @@
             .print-foot, .print-sign { break-inside:avoid; }
             .print-report-head { break-after:avoid; }
         }
+
+        /* ===== Instalar app (PWA) — classes com prefixo lm- para não colidir ===== */
+        .lm-install-btn { display:none; }
+        .lm-install-btn.lm-show { display:inline-flex; }
+        .lm-login-install { display:none; margin-top:.9rem; width:100%; justify-content:center; }
+        .lm-login-install.lm-show { display:flex; }
+        .lm-install-backdrop { position:fixed; inset:0; background:rgba(15,23,42,.55); display:none; align-items:center; justify-content:center; z-index:100000; padding:16px; }
+        .lm-install-backdrop.lm-open { display:flex; }
+        .lm-install-card { background:var(--bg-surface,#fff); color:inherit; border-radius:14px; max-width:440px; width:100%; padding:1.4rem 1.4rem 1.1rem; box-shadow:0 20px 50px rgba(0,0,0,.3); }
+        .lm-install-card h3 { margin:0 0 .3rem; font-size:1.1rem; display:flex; align-items:center; gap:.5rem; }
+        .lm-install-card h3 img { width:28px; height:28px; border-radius:7px; }
+        .lm-install-card p { margin:.2rem 0 .8rem; font-size:.88rem; opacity:.85; }
+        .lm-install-card ol { margin:0 0 1rem; padding-left:1.25rem; font-size:.9rem; line-height:1.55; }
+        .lm-install-card ol li { margin-bottom:.35rem; }
+        .lm-install-card kbd { display:inline-block; padding:0 .35rem; border:1px solid rgba(100,116,139,.4); border-radius:5px; font-size:.82rem; }
+        .lm-install-card .lm-actions { display:flex; justify-content:flex-end; }
+        @media (max-width:640px){ .lm-install-btn span { display:none; } }
+        @media print { .lm-install-btn, .lm-login-install, .lm-install-backdrop { display:none !important; } }
     </style>
 </head>
 <body>
@@ -1328,6 +1356,7 @@
           <div class="form-group"><label>Senha</label><input type="password" id="loginPass" class="form-control" autocomplete="current-password" required placeholder="Sua senha"></div>
           <button type="submit" class="btn btn-primary" style="padding:.7rem;">Entrar</button>
         </form>
+        <button type="button" class="btn btn-outline lm-login-install" onclick="lmInstallApp()" title="Instalar a Lista Mestra como aplicativo">⬇️ Instalar aplicativo</button>
         <div class="login-demo"><b>Acesso inicial (troque após o primeiro login):</b><br>Administrador — usuário: <b>admin</b> &nbsp; senha: <b>Admin@123</b> <b>(perfil completo)</b><br>Master — usuário: <b>master</b> &nbsp; senha: <b>Master@123</b><br>Usuário — usuário: <b>usuario</b> &nbsp; senha: <b>Usuario@123</b></div>
         <p class="login-copy">© <span class="copyrightYear">2026</span> Partner Sistemas Modulares — Todos os direitos reservados.</p>
       </div>
@@ -1466,6 +1495,16 @@
                             <rect x="6" y="14" width="12" height="8"></rect>
                         </svg>
                         <span>Imprimir</span>
+                    </button>
+
+                    <button type="button" class="btn btn-primary lm-install-btn" id="lmInstallBtn" onclick="lmInstallApp()" title="Instalar a Lista Mestra como aplicativo (PC, celular ou tablet)" aria-label="Instalar aplicativo">
+                        <svg class="svg-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="5" y="2" width="14" height="20" rx="2"></rect>
+                            <polyline points="9 11 12 14 15 11"></polyline>
+                            <line x1="12" y1="6" x2="12" y2="14"></line>
+                            <line x1="10" y1="18" x2="14" y2="18"></line>
+                        </svg>
+                        <span>Instalar app</span>
                     </button>
 
                     <span class="topbar-sep" aria-hidden="true"></span>
@@ -3501,6 +3540,160 @@
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
         }
+    </script>
+
+    <!-- ===== Instalar app (PWA) ===== -->
+    <div class="lm-install-backdrop" id="lmInstallModal" role="dialog" aria-modal="true" aria-labelledby="lmInstallTitle" onclick="if(event.target===this) lmCloseInstall()">
+        <div class="lm-install-card">
+            <h3 id="lmInstallTitle"><img src="./icons/icon-192.png" alt="">Instalar Lista Mestra</h3>
+            <p id="lmInstallIntro"></p>
+            <ol id="lmInstallSteps"></ol>
+            <div class="lm-actions"><button type="button" class="btn btn-primary" onclick="lmCloseInstall()">Entendi</button></div>
+        </div>
+    </div>
+    <script>
+    (function () {
+        'use strict';
+        // Tudo encapsulado: nenhuma variável global além de lmInstallApp / lmCloseInstall.
+        var deferredPrompt = null;
+        var ua = navigator.userAgent || '';
+        var isIPadOS = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+        var isIOS = /iPhone|iPad|iPod/.test(ua) || isIPadOS;
+        var isAndroid = /Android/i.test(ua);
+        var isMac = /Macintosh/.test(ua) && !isIPadOS;
+        var isFirefox = /Firefox|FxiOS/i.test(ua);
+        var isSafari = /Safari/.test(ua) && !/Chrome|CriOS|Chromium|Edg|EdgiOS|OPR|FxiOS|SamsungBrowser/.test(ua);
+        var isEdge = /Edg\//.test(ua);
+
+        function isInstalled() {
+            return (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches ||
+                    window.matchMedia('(display-mode: window-controls-overlay)').matches ||
+                    window.matchMedia('(display-mode: minimal-ui)').matches)) ||
+                   window.navigator.standalone === true;
+        }
+
+        function setVisible(show) {
+            var els = document.querySelectorAll('.lm-install-btn, .lm-login-install');
+            for (var i = 0; i < els.length; i++) els[i].classList.toggle('lm-show', !!show);
+        }
+
+        function notify(msg, type) {
+            if (typeof toast === 'function') toast(msg, type || 'info'); else alert(msg);
+        }
+
+        function showSteps(intro, steps) {
+            document.getElementById('lmInstallIntro').textContent = intro;
+            document.getElementById('lmInstallSteps').innerHTML = steps.map(function (s) { return '<li>' + s + '</li>'; }).join('');
+            document.getElementById('lmInstallModal').classList.add('lm-open');
+        }
+
+        window.lmCloseInstall = function () {
+            document.getElementById('lmInstallModal').classList.remove('lm-open');
+        };
+
+        window.lmInstallApp = function () {
+            if (isInstalled()) { notify('O aplicativo já está instalado e aberto.', 'info'); return; }
+
+            // Chrome / Edge / Opera / Samsung (Windows, Linux, ChromeOS, Android)
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then(function (r) {
+                    if (r && r.outcome === 'accepted') notify('Instalação iniciada!', 'success');
+                    deferredPrompt = null;
+                });
+                return;
+            }
+
+            // iPhone / iPad
+            if (isIOS) {
+                if (!isSafari && !/CriOS|EdgiOS/.test(ua)) {
+                    showSteps('No iPhone/iPad, a instalação é feita pelo Safari.', [
+                        'Abra este endereço no <b>Safari</b>.',
+                        'Toque em <b>Compartilhar</b> (quadrado com seta ↑).',
+                        'Escolha <b>Adicionar à Tela de Início</b> e confirme em <b>Adicionar</b>.'
+                    ]);
+                } else {
+                    showSteps('Para instalar no ' + (isIPadOS || /iPad/.test(ua) ? 'iPad' : 'iPhone') + ':', [
+                        'Toque em <b>Compartilhar</b> (quadrado com seta ↑) na barra do navegador.',
+                        'Role e escolha <b>Adicionar à Tela de Início</b>.',
+                        'Mantenha o nome <b>Lista Mestra</b> e toque em <b>Adicionar</b>.'
+                    ]);
+                }
+                return;
+            }
+
+            // macOS Safari (Sonoma ou superior)
+            if (isMac && isSafari) {
+                showSteps('Para instalar no Mac (Safari):', [
+                    'No menu, clique em <b>Arquivo › Adicionar ao Dock…</b>',
+                    'Confirme o nome <b>Lista Mestra</b> e clique em <b>Adicionar</b>.'
+                ]);
+                return;
+            }
+
+            // Firefox (desktop não suporta instalação de PWA)
+            if (isFirefox && !isAndroid) {
+                showSteps('O Firefox para computador não instala aplicativos web.', [
+                    'Abra este endereço no <b>Google Chrome</b>, <b>Microsoft Edge</b> ou <b>Chromium</b> (Windows ou Linux).',
+                    'Clique em <b>Instalar app</b> novamente.'
+                ]);
+                return;
+            }
+            if (isFirefox && isAndroid) {
+                showSteps('Para instalar no Android (Firefox):', [
+                    'Toque no menu <b>⋮</b>.',
+                    'Escolha <b>Instalar</b> ou <b>Adicionar à tela inicial</b>.'
+                ]);
+                return;
+            }
+
+            // Chromium sem o evento disponível (já instalado, aba anônima ou critérios ainda carregando)
+            if (isAndroid) {
+                showSteps('Para instalar no Android:', [
+                    'Toque no menu <b>⋮</b> do navegador.',
+                    'Escolha <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>).',
+                    'Confirme em <b>Instalar</b>.'
+                ]);
+            } else {
+                showSteps('Para instalar no computador (Windows / Linux / Mac):', [
+                    'Clique no ícone <b>Instalar</b> (monitor com seta ↓) no lado direito da barra de endereço.',
+                    'Ou abra o menu <b>' + (isEdge ? '…' : '⋮') + '</b> › <b>' + (isEdge ? 'Aplicativos › Instalar este site como aplicativo' : 'Transmitir, salvar e compartilhar › Instalar página como app') + '</b>.',
+                    'Se já estiver instalado, abra pelo menu Iniciar / lançador de aplicativos procurando <b>Lista Mestra</b>.'
+                ]);
+            }
+        };
+
+        window.addEventListener('beforeinstallprompt', function (e) {
+            e.preventDefault();
+            deferredPrompt = e;
+            setVisible(!isInstalled());
+        });
+
+        window.addEventListener('appinstalled', function () {
+            deferredPrompt = null;
+            setVisible(false);
+            notify('Lista Mestra instalada com sucesso!', 'success');
+        });
+
+        // Mostra o botão onde não há evento automático (iOS, Safari, Firefox), ocultando quando já instalado
+        setVisible(!isInstalled());
+        if (window.matchMedia) {
+            var mq = window.matchMedia('(display-mode: standalone)');
+            var onChange = function () { setVisible(!isInstalled()); };
+            if (mq.addEventListener) mq.addEventListener('change', onChange); else if (mq.addListener) mq.addListener(onChange);
+        }
+
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') window.lmCloseInstall(); });
+
+        // Service Worker com escopo restrito à pasta deste app
+        if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function (err) {
+                    console.warn('[Lista Mestra] Service Worker não registrado:', err);
+                });
+            });
+        }
+    })();
     </script>
 </body>
 </html>
