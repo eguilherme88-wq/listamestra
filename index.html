@@ -939,6 +939,9 @@
             background-color: var(--bg-hover);
         }
 
+.lm-link { color: var(--primary, #2563eb); text-decoration: underline; word-break: break-all; }
+        .lm-link:hover { opacity: .8; }
+        @media print { .lm-link { color: inherit; } }
         .code-badge {
             display: inline-block;
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -2838,7 +2841,7 @@
                             <td><span class="code-badge">${esc(doc.code)}</span></td>
                             <td>
                                 <strong style="color:var(--text-primary); display:block;">${esc(doc.title)}</strong>
-                                <span style="font-size:0.76rem; color:var(--text-muted);">${esc(doc.type)}${doc.location ? ' • ' + esc(doc.location) : ''}</span>
+                                <span style="font-size:0.76rem; color:var(--text-muted);">${esc(doc.type)}${doc.location ? ' • ' + linkify(doc.location) : ''}</span>
                             </td>
                             <td>${esc(doc.department)}</td>
                             <td><strong>${esc(doc.revision)}</strong></td>
@@ -2895,7 +2898,7 @@
                         <td>${esc(reg.department)}</td>
                         <td><span class="status-tag vigente">${esc(reg.medium)}</span></td>
                         <td>
-                            <div style="font-size:0.8rem;">${esc(reg.location)}</div>
+                            <div style="font-size:0.8rem; overflow-wrap:anywhere;">${linkify(reg.location)}</div>
                             <div style="font-size:0.76rem; color:var(--text-muted);">${esc(reg.access)}</div>
                         </td>
                         <td><strong>${esc(reg.retention)}</strong></td>
@@ -3487,7 +3490,7 @@
                 rows = items.map(d => '<tr><td><strong>' + esc(d.code) + '</strong></td><td>' + esc(d.title) + '</td><td>' + esc(d.type) + '</td><td>' + esc(d.department) + '</td><td class="num">' + esc(d.revision) + '</td><td class="num">' + esc(fmtDate(d.issueDate)) + '</td><td class="num">' + esc(fmtDate(d.nextReview)) + '</td><td>' + esc(d.owner) + '</td><td class="num"><span class="print-tag">' + esc(d.status) + '</span></td></tr>').join('');
             } else {
                 head = '<tr><th style="width:10%">Código</th><th style="width:20%">Registro</th><th style="width:11%">Referência</th><th style="width:11%">Departamento</th><th style="width:11%">Responsável</th><th style="width:8%">Meio</th><th style="width:10%">Local</th><th style="width:9%">Retenção</th><th style="width:10%">Disposição</th></tr>';
-                rows = items.map(r => '<tr><td><strong>' + esc(r.code) + '</strong></td><td>' + esc(r.name) + '</td><td>' + esc(r.refDoc) + '</td><td>' + esc(r.department) + '</td><td>' + esc(r.owner) + '</td><td>' + esc(r.medium) + '</td><td>' + esc(r.location) + '</td><td>' + esc(r.retention) + '</td><td>' + esc(r.disposition) + '</td></tr>').join('');
+                rows = items.map(r => '<tr><td><strong>' + esc(r.code) + '</strong></td><td>' + esc(r.name) + '</td><td>' + esc(r.refDoc) + '</td><td>' + esc(r.department) + '</td><td>' + esc(r.owner) + '</td><td>' + esc(r.medium) + '</td><td>' + linkify(r.location) + '</td><td>' + esc(r.retention) + '</td><td>' + esc(r.disposition) + '</td></tr>').join('');
             }
             sheet.innerHTML =
               '<div class="print-report-head"><div>' + (getCompanyLogo() ? '<img class="print-logo" src="' + getCompanyLogo() + '" alt="">' : '') + '<div class="print-company">' + esc(company) + '</div><h2>' + title + '</h2><div class="print-sub">' + subtitle + '</div></div>'
@@ -3679,6 +3682,24 @@
 
         function todayISO() {
             return new Date().toISOString().slice(0, 10);
+        }
+
+        // Escapa o texto e transforma URLs (http/https/www) em links clicáveis
+        function linkify(value) {
+            const text = String(value ?? '');
+            const re = /(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/gi;
+            let out = '', last = 0, m;
+            while ((m = re.exec(text)) !== null) {
+                let url = m[0];
+                const trail = url.match(/[.,;:!?)\]]+$/);
+                if (trail) url = url.slice(0, -trail[0].length);
+                out += esc(text.slice(last, m.index));
+                const href = /^www\./i.test(url) ? 'https://' + url : url;
+                out += '<a class="lm-link" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" title="Abrir link em nova aba">' + esc(url) + '</a>';
+                last = m.index + url.length;
+                re.lastIndex = last;
+            }
+            return out + esc(text.slice(last));
         }
 
         function esc(value) {
