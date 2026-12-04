@@ -1325,6 +1325,20 @@
             .print-report-head { break-after:avoid; }
         }
 
+        /* ===== Logomarca (somente Administrador) ===== */
+        .lm-logo-row { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; }
+        .lm-logo-preview { width:150px; height:64px; border:1px dashed var(--primary-border,#bfdbfe); border-radius:10px; background:#fff; display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:.75rem; color:#94a3b8; }
+        .lm-logo-preview img { max-width:140px; max-height:56px; object-fit:contain; }
+        .lm-logo-hint { font-size:.76rem; color:var(--text-muted,#64748b); margin-top:.35rem; }
+        .sidebar-brand-badge.lm-has-logo { background:#fff; width:auto; max-width:120px; padding:3px 6px; }
+        .sidebar-brand-badge.lm-has-logo img { height:28px; max-width:108px; object-fit:contain; display:block; }
+        .app-shell.sidebar-collapsed .sidebar-brand-badge.lm-has-logo { max-width:34px; padding:2px; }
+        .app-shell.sidebar-collapsed .sidebar-brand-badge.lm-has-logo img { max-width:30px; }
+        .lm-login-logo { display:none; text-align:center; margin-bottom:.6rem; }
+        .lm-login-logo.lm-show { display:block; }
+        .lm-login-logo img { max-width:220px; max-height:80px; object-fit:contain; }
+        .print-report-head .print-logo { max-height:46px; max-width:180px; object-fit:contain; display:block; margin-bottom:6px; }
+
         /* ===== Instalar app (PWA) — classes com prefixo lm- para não colidir ===== */
         .lm-install-btn { display:none; }
         .lm-install-btn.lm-show { display:inline-flex; }
@@ -1348,6 +1362,7 @@
 
     <div class="login-screen" id="loginScreen">
       <div class="login-card">
+        <div class="lm-login-logo" id="loginLogo"><img id="loginLogoImg" alt="Logomarca"></div>
         <h1>🔐 SGQ • ISO 9001:2015</h1>
         <p class="login-sub">Lista Mestra de Documentos e Registros<br><span id="loginCompany">Organização Modelo Ltda.</span></p>
         <div class="login-error" id="loginError"></div>
@@ -1370,7 +1385,7 @@
         <aside class="sidebar" id="sidebar" aria-label="Navegação lateral">
             <div class="sidebar-top">
                 <div class="sidebar-brand">
-                    <div class="sidebar-brand-badge" aria-hidden="true">
+                    <div class="sidebar-brand-badge" id="sidebarBrandBadge" aria-hidden="true">
                         <svg class="svg-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                             <polyline points="14 2 14 8 20 8"></polyline>
@@ -1868,6 +1883,17 @@
                                 <div class="form-group">
                                     <label for="cfgAlertDays">Dias de Alerta Próximo ao Vencimento</label>
                                     <input type="number" id="cfgAlertDays" class="form-control" min="0" max="365">
+                                </div>
+                                <div class="form-group" id="cfgLogoGroup" style="display:none;">
+                                    <label>Logomarca <span style="font-weight:400;opacity:.7;">(somente Administrador)</span></label>
+                                    <div class="lm-logo-row">
+                                        <div class="lm-logo-preview" id="cfgLogoPreview">Sem logo</div>
+                                        <label class="btn btn-outline" style="cursor:pointer;">Enviar imagem
+                                            <input type="file" id="cfgLogoFile" accept="image/png,image/jpeg,image/svg+xml,image/webp" style="display:none;" onchange="uploadCompanyLogo(this)">
+                                        </label>
+                                        <button type="button" class="btn btn-outline" id="cfgLogoRemove" onclick="removeCompanyLogo()">Remover</button>
+                                    </div>
+                                    <div class="lm-logo-hint">PNG, JPG, WEBP ou SVG. Aparece no menu, na tela de login e nos relatórios impressos. Salva junto com os dados (inclusive no backup JSON).</div>
                                 </div>
                                 <div style="padding-top:0.2rem;">
                                     <button type="submit" class="btn btn-primary">Salvar Configurações</button>
@@ -2408,6 +2434,7 @@
             document.querySelectorAll('.copyrightYear').forEach(el=>el.textContent=yr);
             const fc=document.getElementById('footerCopyright'); if(fc) fc.textContent='© '+yr+' '+COPYRIGHT_OWNER+'. Todos os direitos reservados.';
             const lc=document.getElementById('loginCompany'); if(lc) lc.textContent=comp;
+            if (typeof applyCompanyLogo === 'function') applyCompanyLogo();
         }
         function matrixCell(role, key){
             const on = effectivePerm(role, key);
@@ -3330,6 +3357,66 @@
             document.getElementById('pageSubheading').textContent = label;
             document.getElementById('footerCompanyText').textContent = label;
             document.getElementById('printCompanyLabel').textContent = label;
+            applyCompanyLogo();
+        }
+
+        /* ===== LOGOMARCA (somente Administrador) ===== */
+        function isAdminUser(){ return !!(currentUser && currentUser.role === 'admin'); }
+        function getCompanyLogo(){ return (db && db.settings && typeof db.settings.logo === 'string' && /^data:image\//.test(db.settings.logo)) ? db.settings.logo : ''; }
+        function applyCompanyLogo(){
+            const logo = getCompanyLogo();
+            const badge = document.getElementById('sidebarBrandBadge');
+            if (badge){
+                if (!badge.dataset.defaultIcon) badge.dataset.defaultIcon = badge.innerHTML;
+                if (logo){ badge.classList.add('lm-has-logo'); badge.innerHTML = '<img alt="">'; badge.querySelector('img').src = logo; }
+                else { badge.classList.remove('lm-has-logo'); badge.innerHTML = badge.dataset.defaultIcon; }
+            }
+            const ll = document.getElementById('loginLogo'), lli = document.getElementById('loginLogoImg');
+            if (ll && lli){ if (logo){ lli.src = logo; ll.classList.add('lm-show'); } else { lli.removeAttribute('src'); ll.classList.remove('lm-show'); } }
+            const pv = document.getElementById('cfgLogoPreview');
+            if (pv){ pv.innerHTML = logo ? '<img alt="Logomarca">' : 'Sem logo'; if (logo) pv.querySelector('img').src = logo; }
+            const grp = document.getElementById('cfgLogoGroup'); if (grp) grp.style.display = isAdminUser() ? '' : 'none';
+            const rm = document.getElementById('cfgLogoRemove'); if (rm) rm.disabled = !logo;
+        }
+        function uploadCompanyLogo(input){
+            const file = input.files && input.files[0]; input.value = '';
+            if (!file) return;
+            if (!isAdminUser()){ toast('Somente o Administrador pode alterar a logomarca.', 'warning'); return; }
+            if (!/^image\/(png|jpeg|svg\+xml|webp)$/.test(file.type)){ toast('Formato não suportado. Use PNG, JPG, WEBP ou SVG.', 'error'); return; }
+            if (file.size > 5 * 1024 * 1024){ toast('Imagem muito grande (máx. 5 MB).', 'error'); return; }
+            const finish = (dataUrl) => {
+                db.settings.logo = dataUrl; saveDB(); applySettingsToDOM();
+                toast('Logomarca atualizada.', 'success');
+            };
+            const reader = new FileReader();
+            reader.onerror = () => toast('Não foi possível ler a imagem.', 'error');
+            reader.onload = () => {
+                const src = reader.result;
+                const img = new Image();
+                img.onload = () => {
+                    // Reduz para no máx. 600x240 mantendo a proporção (economiza espaço no navegador)
+                    const w0 = img.naturalWidth || 600, h0 = img.naturalHeight || 240;
+                    const k = Math.min(1, 600 / w0, 240 / h0);
+                    const c = document.createElement('canvas');
+                    c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k));
+                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                    let out = '';
+                    try { out = c.toDataURL('image/png'); if (out.length > 400000) out = c.toDataURL('image/webp', 0.9); } catch (e) { out = ''; }
+                    if (!out || out.length < 100){ if (file.type === 'image/svg+xml' && src.length < 300000) out = src; else { toast('Não foi possível processar a imagem.', 'error'); return; } }
+                    finish(out);
+                };
+                img.onerror = () => toast('Imagem inválida.', 'error');
+                img.src = src;
+            };
+            reader.readAsDataURL(file);
+        }
+        function removeCompanyLogo(){
+            if (!isAdminUser()){ toast('Somente o Administrador pode alterar a logomarca.', 'warning'); return; }
+            if (!getCompanyLogo()) return;
+            confirmDialog('Remover logomarca', 'Remover a logomarca da organização?', () => {
+                delete db.settings.logo; saveDB(); applySettingsToDOM();
+                toast('Logomarca removida.', 'warning');
+            });
         }
 
 
@@ -3352,7 +3439,7 @@
                 rows = items.map(r => '<tr><td><strong>' + esc(r.code) + '</strong></td><td>' + esc(r.name) + '</td><td>' + esc(r.refDoc) + '</td><td>' + esc(r.department) + '</td><td>' + esc(r.owner) + '</td><td>' + esc(r.medium) + '</td><td>' + esc(r.location) + '</td><td>' + esc(r.retention) + '</td><td>' + esc(r.disposition) + '</td></tr>').join('');
             }
             sheet.innerHTML =
-              '<div class="print-report-head"><div><div class="print-company">' + esc(company) + '</div><h2>' + title + '</h2><div class="print-sub">' + subtitle + '</div></div>'
+              '<div class="print-report-head"><div>' + (getCompanyLogo() ? '<img class="print-logo" src="' + getCompanyLogo() + '" alt="">' : '') + '<div class="print-company">' + esc(company) + '</div><h2>' + title + '</h2><div class="print-sub">' + subtitle + '</div></div>'
               + '<div class="print-report-meta"><strong>Emitido em</strong><br>' + emitted + '<br><strong>Página</strong> — conforme impressão</div></div>'
               + '<div class="print-summary"><span>Total: <b>' + items.length + ' ' + (items.length === 1 ? 'item' : 'itens') + '</b></span><span>Aba: <b>' + (isDoc ? 'Documentos' : 'Registros') + '</b></span><span>Filtros aplicados: <b>' + esc(currentFilterLabel()) + '</b></span></div>'
               + (items.length ? '<table class="print-table"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table>' : '<div class="print-empty">Nenhum item encontrado com os filtros atuais.</div>')
