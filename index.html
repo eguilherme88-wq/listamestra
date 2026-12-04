@@ -1329,6 +1329,8 @@
         .lm-logo-row { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; }
         .lm-logo-preview { width:150px; height:64px; border:1px dashed var(--primary-border,#bfdbfe); border-radius:10px; background:#fff; display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:.75rem; color:#94a3b8; }
         .lm-logo-preview img { max-width:140px; max-height:56px; object-fit:contain; }
+        .lm-logo-block { margin:.35rem 0 .6rem; }
+        .lm-logo-title { font-size:.8rem; font-weight:600; margin-bottom:.35rem; }
         .lm-logo-hint { font-size:.76rem; color:var(--text-muted,#64748b); margin-top:.35rem; }
         .sidebar-brand-badge.lm-has-logo { background:#fff; width:auto; max-width:120px; padding:3px 6px; }
         .sidebar-brand-badge.lm-has-logo img { height:28px; max-width:108px; object-fit:contain; display:block; }
@@ -1367,7 +1369,7 @@
         <p class="login-sub">Lista Mestra de Documentos e Registros<br><span id="loginCompany">Organização Modelo Ltda.</span></p>
         <div class="login-error" id="loginError"></div>
         <form onsubmit="doLogin(event)" style="display:flex;flex-direction:column;gap:.8rem;">
-          <div class="form-group"><label>Usuário</label><input type="text" id="loginUser" class="form-control" autocomplete="username" required placeholder="ex.: admin"></div>
+          <div class="form-group"><label>Usuário</label><input type="text" id="loginUser" class="form-control" oninput="updateLoginLogo()" onchange="updateLoginLogo()" autocomplete="username" required placeholder="ex.: admin"></div>
           <div class="form-group"><label>Senha</label><input type="password" id="loginPass" class="form-control" autocomplete="current-password" required placeholder="Sua senha"></div>
           <button type="submit" class="btn btn-primary" style="padding:.7rem;">Entrar</button>
         </form>
@@ -1885,15 +1887,28 @@
                                     <input type="number" id="cfgAlertDays" class="form-control" min="0" max="365">
                                 </div>
                                 <div class="form-group" id="cfgLogoGroup" style="display:none;">
-                                    <label>Logomarca <span style="font-weight:400;opacity:.7;">(somente Administrador)</span></label>
-                                    <div class="lm-logo-row">
-                                        <div class="lm-logo-preview" id="cfgLogoPreview">Sem logo</div>
-                                        <label class="btn btn-outline" style="cursor:pointer;">Enviar imagem
-                                            <input type="file" id="cfgLogoFile" accept="image/png,image/jpeg,image/svg+xml,image/webp" style="display:none;" onchange="uploadCompanyLogo(this)">
-                                        </label>
-                                        <button type="button" class="btn btn-outline" id="cfgLogoRemove" onclick="removeCompanyLogo()">Remover</button>
+                                    <label>Logomarcas por perfil <span style="font-weight:400;opacity:.7;">(somente Administrador)</span></label>
+                                    <div class="lm-logo-block">
+                                        <div class="lm-logo-title">Login do Administrador</div>
+                                        <div class="lm-logo-row">
+                                            <div class="lm-logo-preview" id="cfgLogoPreview-admin">Sem logo</div>
+                                            <label class="btn btn-outline" style="cursor:pointer;">Enviar imagem
+                                                <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" style="display:none;" onchange="uploadCompanyLogo(this,'admin')">
+                                            </label>
+                                            <button type="button" class="btn btn-outline" id="cfgLogoRemove-admin" onclick="removeCompanyLogo('admin')">Remover</button>
+                                        </div>
                                     </div>
-                                    <div class="lm-logo-hint">PNG, JPG, WEBP ou SVG. Aparece no menu, na tela de login e nos relatórios impressos. Salva junto com os dados (inclusive no backup JSON).</div>
+                                    <div class="lm-logo-block">
+                                        <div class="lm-logo-title">Login Master e Usuário</div>
+                                        <div class="lm-logo-row">
+                                            <div class="lm-logo-preview" id="cfgLogoPreview-user">Sem logo</div>
+                                            <label class="btn btn-outline" style="cursor:pointer;">Enviar imagem
+                                                <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" style="display:none;" onchange="uploadCompanyLogo(this,'user')">
+                                            </label>
+                                            <button type="button" class="btn btn-outline" id="cfgLogoRemove-user" onclick="removeCompanyLogo('user')">Remover</button>
+                                        </div>
+                                    </div>
+                                    <div class="lm-logo-hint">PNG, JPG, WEBP ou SVG. Cada logo aparece no menu, nos relatórios impressos e na tela de login — ao digitar o usuário, a tela de login mostra a logo do perfil dele. Salvas junto com os dados (inclusive no backup JSON).</div>
                                 </div>
                                 <div style="padding-top:0.2rem;">
                                     <button type="submit" class="btn btn-primary">Salvar Configurações</button>
@@ -3360,9 +3375,35 @@
             applyCompanyLogo();
         }
 
-        /* ===== LOGOMARCA (somente Administrador) ===== */
+        /* ===== LOGOMARCAS POR PERFIL (configuradas só pelo Administrador) ===== */
+        // 'admin' = logo do login do Administrador; 'user' = logo do login Master e Usuário
         function isAdminUser(){ return !!(currentUser && currentUser.role === 'admin'); }
-        function getCompanyLogo(){ return (db && db.settings && typeof db.settings.logo === 'string' && /^data:image\//.test(db.settings.logo)) ? db.settings.logo : ''; }
+        function logoKey(target){ return target === 'admin' ? 'logoAdmin' : 'logoUser'; }
+        function validLogo(v){ return (typeof v === 'string' && /^data:image\//.test(v)) ? v : ''; }
+        function migrateLegacyLogo(){
+            if (db && db.settings && validLogo(db.settings.logo)){
+                if (!('logoAdmin' in db.settings)) db.settings.logoAdmin = db.settings.logo;
+                if (!('logoUser' in db.settings)) db.settings.logoUser = db.settings.logo;
+                delete db.settings.logo; saveDB();
+            }
+        }
+        function getLogoFor(target){ migrateLegacyLogo(); return (db && db.settings) ? validLogo(db.settings[logoKey(target)]) : ''; }
+        function roleTarget(role){ return role === 'admin' ? 'admin' : 'user'; }
+        // Logo do usuário logado (usada no menu e na impressão)
+        function getCompanyLogo(){ return currentUser ? getLogoFor(roleTarget(currentUser.role)) : getLogoFor('user'); }
+        // Na tela de login: mostra a logo do perfil do usuário digitado (padrão: Master/Usuário)
+        function loginLogoTarget(){
+            const el = document.getElementById('loginUser'); const login = el ? el.value.trim().toLowerCase() : '';
+            const u = login ? (db.users || []).find(x => x.login.toLowerCase() === login) : null;
+            return u ? roleTarget(u.role) : 'user';
+        }
+        function updateLoginLogo(){
+            const ll = document.getElementById('loginLogo'), lli = document.getElementById('loginLogoImg');
+            if (!ll || !lli) return;
+            const logo = getLogoFor(loginLogoTarget());
+            if (logo){ if (lli.getAttribute('src') !== logo) lli.src = logo; ll.classList.add('lm-show'); }
+            else { lli.removeAttribute('src'); ll.classList.remove('lm-show'); }
+        }
         function applyCompanyLogo(){
             const logo = getCompanyLogo();
             const badge = document.getElementById('sidebarBrandBadge');
@@ -3371,22 +3412,25 @@
                 if (logo){ badge.classList.add('lm-has-logo'); badge.innerHTML = '<img alt="">'; badge.querySelector('img').src = logo; }
                 else { badge.classList.remove('lm-has-logo'); badge.innerHTML = badge.dataset.defaultIcon; }
             }
-            const ll = document.getElementById('loginLogo'), lli = document.getElementById('loginLogoImg');
-            if (ll && lli){ if (logo){ lli.src = logo; ll.classList.add('lm-show'); } else { lli.removeAttribute('src'); ll.classList.remove('lm-show'); } }
-            const pv = document.getElementById('cfgLogoPreview');
-            if (pv){ pv.innerHTML = logo ? '<img alt="Logomarca">' : 'Sem logo'; if (logo) pv.querySelector('img').src = logo; }
+            updateLoginLogo();
+            ['admin','user'].forEach(t => {
+                const l = getLogoFor(t);
+                const pv = document.getElementById('cfgLogoPreview-' + t);
+                if (pv){ pv.innerHTML = l ? '<img alt="Logomarca">' : 'Sem logo'; if (l) pv.querySelector('img').src = l; }
+                const rm = document.getElementById('cfgLogoRemove-' + t); if (rm) rm.disabled = !l;
+            });
             const grp = document.getElementById('cfgLogoGroup'); if (grp) grp.style.display = isAdminUser() ? '' : 'none';
-            const rm = document.getElementById('cfgLogoRemove'); if (rm) rm.disabled = !logo;
         }
-        function uploadCompanyLogo(input){
+        function uploadCompanyLogo(input, target){
+            target = target === 'admin' ? 'admin' : 'user';
             const file = input.files && input.files[0]; input.value = '';
             if (!file) return;
             if (!isAdminUser()){ toast('Somente o Administrador pode alterar a logomarca.', 'warning'); return; }
             if (!/^image\/(png|jpeg|svg\+xml|webp)$/.test(file.type)){ toast('Formato não suportado. Use PNG, JPG, WEBP ou SVG.', 'error'); return; }
             if (file.size > 5 * 1024 * 1024){ toast('Imagem muito grande (máx. 5 MB).', 'error'); return; }
             const finish = (dataUrl) => {
-                db.settings.logo = dataUrl; saveDB(); applySettingsToDOM();
-                toast('Logomarca atualizada.', 'success');
+                db.settings[logoKey(target)] = dataUrl; saveDB(); applySettingsToDOM();
+                toast(target === 'admin' ? 'Logomarca do Administrador atualizada.' : 'Logomarca de Master e Usuário atualizada.', 'success');
             };
             const reader = new FileReader();
             reader.onerror = () => toast('Não foi possível ler a imagem.', 'error');
@@ -3410,11 +3454,12 @@
             };
             reader.readAsDataURL(file);
         }
-        function removeCompanyLogo(){
+        function removeCompanyLogo(target){
+            target = target === 'admin' ? 'admin' : 'user';
             if (!isAdminUser()){ toast('Somente o Administrador pode alterar a logomarca.', 'warning'); return; }
-            if (!getCompanyLogo()) return;
-            confirmDialog('Remover logomarca', 'Remover a logomarca da organização?', () => {
-                delete db.settings.logo; saveDB(); applySettingsToDOM();
+            if (!getLogoFor(target)) return;
+            confirmDialog('Remover logomarca', 'Remover a logomarca ' + (target === 'admin' ? 'do Administrador' : 'de Master e Usuário') + '?', () => {
+                db.settings[logoKey(target)] = ''; saveDB(); applySettingsToDOM();
                 toast('Logomarca removida.', 'warning');
             });
         }
