@@ -1332,17 +1332,27 @@
         .print-tag { display:inline-block; padding:2px 7px; border-radius:999px; font-size:8pt; font-weight:700; border:1px solid #cbd5e1; background:#f1f5f9; }
         .print-foot { margin-top:14px; padding-top:10px; border-top:1px solid #cbd5e1; display:flex; justify-content:space-between; gap:16px; font-size:8.5pt; color:#475569; }
         .print-sign { margin-top:26px; display:grid; grid-template-columns:1fr 1fr; gap:30px; font-size:8.5pt; color:#334155; }
-        .print-sign div { border-top:1px solid #0f172a; padding-top:6px; text-align:center; }
+        .print-sign .sig-cell { text-align:center; }
+        .print-sign .sig-line { border-top:1px solid #0f172a; margin-top:30px; }
+        .print-sign .sig-name { margin-top:5px; font-weight:700; color:#0f172a; font-size:9pt; }
+        .print-sign .sig-role { font-size:8pt; color:#475569; }
+        .print-sign .sig-label { font-size:8pt; color:#64748b; margin-top:1px; }
+        .print-sign-block { break-inside:avoid; page-break-inside:avoid; }
+        .print-sign-block .sig-dept { margin-top:18px; font-size:8pt; font-weight:700; color:#334155; text-transform:uppercase; letter-spacing:.03em; }
+        .print-sign-block .print-sign { margin-top:4px; }
         .print-empty { padding:22px; text-align:center; border:1px dashed #cbd5e1; color:#64748b; }
         @media (max-width:640px){ .print-preview-backdrop{padding:8px;} .print-sheet{padding:18px 14px;} .print-report-head{flex-direction:column;align-items:flex-start;} .print-report-meta{text-align:left;} .print-sign{grid-template-columns:1fr;} }
 
         @page { size: A4 landscape; margin: 12mm 10mm 14mm 10mm; }
         @page :first { margin-top: 10mm; }
         @media print {
-            html, body { background:#fff !important; }
+            html, body { background:#fff !important; height:auto !important; min-height:0 !important; overflow:visible !important; }
             body * { visibility:hidden; }
             .print-preview-backdrop, .print-preview-backdrop * { visibility:visible; }
-            .print-preview-backdrop { position:absolute !important; inset:0; display:block !important; background:#fff !important; padding:0 !important; overflow:visible !important; }
+            /* Relatório aberto: o resto da tela sai do layout (evita páginas em branco) */
+            body.lm-printing > *:not(#printPreviewModal) { display:none !important; }
+            .print-preview-backdrop { position:static !important; inset:auto; display:block !important; background:#fff !important; padding:0 !important; overflow:visible !important; height:auto !important; }
+            .print-preview { overflow:visible !important; }
             .print-preview, .print-sheet-wrap { background:#fff !important; box-shadow:none !important; padding:0 !important; width:100% !important; max-width:none !important; border-radius:0 !important; }
             .print-preview-toolbar, .print-preview-backdrop .no-print { display:none !important; }
             .print-sheet { max-width:none !important; width:100% !important; min-height:0 !important; padding:0 !important; box-shadow:none !important; font-size:9pt; }
@@ -1838,6 +1848,7 @@
                                         <th>Sigla</th>
                                         <th>Departamento</th>
                                         <th>Descrição</th>
+                                        <th>Elabora / Aprova</th>
                                         <th>Itens Vinculados</th>
                                         <th>Status</th>
                                         <th style="text-align:right;">Ações</th>
@@ -2363,6 +2374,15 @@
                     <div class="form-group">
                         <label for="deptDesc">Descrição</label>
                         <input type="text" id="deptDesc" class="form-control" placeholder="Ex: Gestão do SGQ e Auditorias">
+                    </div>
+                    <div class="form-group">
+                        <label for="deptPreparedBy">Elaborado por (Lista Mestra)</label>
+                        <select id="deptPreparedBy" class="form-control"></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="deptApprovedBy">Aprovado por (Lista Mestra)</label>
+                        <select id="deptApprovedBy" class="form-control"></select>
+                        <small class="field-hint">Nomes vêm de Cadastros › Responsáveis e saem nas assinaturas da impressão.</small>
                     </div>
                     <div class="form-group">
                         <label for="deptStatus">Status <span class="req">*</span></label>
@@ -3202,7 +3222,7 @@
             });
 
             if (!list.length) {
-                tbody.innerHTML = emptyRow(6, 'Nenhum departamento cadastrado.');
+                tbody.innerHTML = emptyRow(7, 'Nenhum departamento cadastrado.');
                 return;
             }
 
@@ -3214,6 +3234,7 @@
                         <td><span class="code-badge">${esc(d.code)}</span></td>
                         <td><strong style="color:var(--text-primary);">${esc(d.name)}</strong></td>
                         <td>${esc(d.description || '—')}</td>
+                        <td style="font-size:.8rem;"><span style="color:var(--text-muted);">Elabora:</span> ${esc(d.preparedBy || '—')}<br><span style="color:var(--text-muted);">Aprova:</span> ${esc(d.approvedBy || '—')}</td>
                         <td>${count}</td>
                         <td><span class="status-tag ${d.status === 'Ativo' ? 'ativo' : 'inativo'}">${esc(d.status)}</span></td>
                         <td style="text-align:right; white-space:nowrap;">
@@ -3517,6 +3538,7 @@
             document.getElementById('deptName').value = '';
             document.getElementById('deptDesc').value = '';
             document.getElementById('deptStatus').value = 'Ativo';
+            fillDeptSignSelects('', '');
             document.getElementById('deptModalTitle').textContent = 'Novo Departamento';
             openModal('deptModal');
         }
@@ -3530,8 +3552,20 @@
             document.getElementById('deptName').value = d.name;
             document.getElementById('deptDesc').value = d.description || '';
             document.getElementById('deptStatus').value = d.status;
+            fillDeptSignSelects(d.preparedBy || '', d.approvedBy || '');
             document.getElementById('deptModalTitle').textContent = `Editar Departamento — ${d.code}`;
             openModal('deptModal');
+        }
+
+        function fillDeptSignSelects(prep, appr) {
+            const names = db.responsibles.filter(r => r.status === 'Ativo').map(r => r.name).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+            [['deptPreparedBy', prep], ['deptApprovedBy', appr]].forEach(([id, val]) => {
+                const list = names.slice();
+                if (val && !list.includes(val)) list.unshift(val);
+                const el = document.getElementById(id);
+                el.innerHTML = '<option value="">— Não definido —</option>' + list.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+                el.value = val || '';
+            });
         }
 
         function saveDepartment(e) {
@@ -3544,6 +3578,8 @@
                 code: document.getElementById('deptCode').value.trim().toUpperCase(),
                 name: document.getElementById('deptName').value.trim(),
                 description: document.getElementById('deptDesc').value.trim(),
+                preparedBy: document.getElementById('deptPreparedBy').value,
+                approvedBy: document.getElementById('deptApprovedBy').value,
                 status: document.getElementById('deptStatus').value
             };
             if (id) {
@@ -3780,10 +3816,23 @@
               + '<div class="print-summary"><span>Total: <b>' + items.length + ' ' + (items.length === 1 ? 'item' : 'itens') + '</b></span><span>Aba: <b>' + (isDoc ? 'Documentos' : 'Registros') + '</b></span><span>Filtros aplicados: <b>' + esc(currentFilterLabel()) + '</b></span></div>'
               + (items.length ? '<table class="print-table"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table>' : '<div class="print-empty">Nenhum item encontrado com os filtros atuais.</div>')
               + '<div class="print-foot"><span>© ' + new Date().getFullYear() + ' Partner Sistemas Modulares. Todos os direitos reservados. • Documento controlado — ' + esc(company) + ' • Sistema de Gestão da Qualidade</span><span>Gerado em ' + emitted + '</span></div>'
-              + '<div class="print-sign"><div>Elaborado por<br><br>__________________________________</div><div>Aprovado por<br><br>__________________________________</div></div>';
+              + printSignaturesHtml(items);
             applyPrintPreviewOptions();
             document.getElementById('printPreviewModal').classList.add('open');
+            document.body.classList.add('lm-printing');
             document.body.style.overflow = 'hidden';
+        }
+        // Assinaturas: Elaborado / Aprovado por, conforme o(s) departamento(s) do relatório
+        function printSignaturesHtml(items){
+            const fDept = (document.getElementById('filterDept') || {}).value || '';
+            const names = fDept ? [fDept] : Array.from(new Set(items.map(i => i.department).filter(Boolean)));
+            const depts = names.map(n => db.departments.find(d => d.name === n)).filter(d => d && (d.preparedBy || d.approvedBy));
+            const role = n => { const r = db.responsibles.find(x => x.name === n); return r && r.role ? r.role : ''; };
+            const cell = (label, name) => '<div class="sig-cell"><div class="sig-line"></div><div class="sig-name">' + (name ? esc(name) : '&nbsp;') + '</div>'
+                + (name && role(name) ? '<div class="sig-role">' + esc(role(name)) + '</div>' : '') + '<div class="sig-label">' + label + '</div></div>';
+            if (!depts.length) return '<div class="print-sign">' + cell('Elaborado por', '') + cell('Aprovado por', '') + '</div>';
+            return depts.map(d => '<div class="print-sign-block">' + (depts.length > 1 || !fDept ? '<div class="sig-dept">' + esc(d.name) + '</div>' : '')
+                + '<div class="print-sign">' + cell('Elaborado por', d.preparedBy) + cell('Aprovado por', d.approvedBy) + '</div></div>').join('');
         }
         function currentFilterLabel(){
             try {
@@ -3798,10 +3847,14 @@
             const sheet = document.getElementById('printSheet');
             if (!sheet) return;
             sheet.dataset.orientation = document.getElementById('printOrientation').value;
+            let ps = document.getElementById('lmPageStyle');
+            if (!ps) { ps = document.createElement('style'); ps.id = 'lmPageStyle'; document.head.appendChild(ps); }
+            ps.textContent = '@page { size: A4 ' + (sheet.dataset.orientation === 'portrait' ? 'portrait' : 'landscape') + '; }';
             sheet.dataset.scale = document.getElementById('printScale').value;
         }
         function closePrintPreview(){
             document.getElementById('printPreviewModal').classList.remove('open');
+            document.body.classList.remove('lm-printing');
             document.body.style.overflow = '';
         }
         function confirmPrintReport(){ window.print(); }
