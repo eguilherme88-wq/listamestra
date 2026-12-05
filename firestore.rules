@@ -40,25 +40,23 @@ service cloud.firestore {
     match /registros/{id} { allow read: if staff(); allow write: if staffW(); }
 
     // ---- Arquivo Morto Digital (/listamestra/arquivo-morto/) ----
-    // Todos os usuários ativos consultam; Master e Administrador conectam sistemas, transferem e arquivam;
+    // Acesso restrito a Master e Administrador (consultar, conectar sistemas, transferir e arquivar);
     // só o Administrador apaga (restaurar à origem ou eliminar com termo). O histórico não pode ser alterado.
     function gestorArquivo() { return staff() && (perfil() == 'admin' || perfil() == 'master'); }
-    match /sistema/arquivo { allow get: if staff(); allow write: if gestorArquivo(); }
-    match /sistema/arquivo_exec { allow get: if staff(); allow write: if gestorArquivo(); }
+    match /sistema/arquivo { allow get, write: if gestorArquivo(); }
+    match /sistema/arquivo_exec { allow get, write: if gestorArquivo(); }
     match /arquivo_morto/{id} {
-      allow read: if staff();
-      allow create, update: if gestorArquivo();
-      allow delete: if staff() && perfil() == 'admin';
+      allow read, create, update: if gestorArquivo();
+      allow delete: if gestorArquivo() && perfil() == 'admin';
     }
     match /arquivo_conteudo/{id} {
-      allow read: if staff();
-      allow create: if gestorArquivo();
+      allow read, create: if gestorArquivo();
       allow update: if gestorArquivo() && !exists(/databases/$(database)/documents/arquivo_morto/$(request.resource.data.de));
-      allow delete: if staff() && perfil() == 'admin';
+      allow delete: if gestorArquivo() && perfil() == 'admin';
     }
     match /arquivo_log/{id} {
-      allow read: if staff();
-      allow create: if staff() && request.resource.data.porUid == request.auth.uid;
+      allow read: if gestorArquivo();
+      allow create: if gestorArquivo() && request.resource.data.porUid == request.auth.uid;
     }
   }
 }

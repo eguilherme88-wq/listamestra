@@ -38,6 +38,7 @@ Para uma nova empresa: criar o projeto (Firestore + Authentication por e-mail/se
 
 Endereços: **/listamestra/arquivo-morto/** (Partner) e **/listamestra/essencis/arquivo-morto/** (Essencis).
 Usa o mesmo projeto Firebase e o mesmo login da Lista Mestra da empresa.
+**Acesso só para Administrador e Master** (botão *Arquivo Morto* no menu da Lista Mestra, visível só para eles).
 
 - Lê os registros do **Controle de Registros** (tempo de retenção e disposição final).
 - Cada tipo de registro é **conectado** ao sistema onde é gerado (ex.: *PETs* do Sistema SST). A conexão é sugerida
