@@ -1004,6 +1004,11 @@
         .field-hint { display:block; margin-top:4px; font-size:.74rem; color:var(--text-muted); }
         .reg-system-box { border:1px dashed var(--primary, #2563eb); border-radius:10px; padding:10px 12px; background:var(--primary-soft, rgba(37,99,235,.06)); }
         .sys-chip { display:inline-block; margin-top:3px; font-size:.74rem; font-weight:600; color:var(--text-primary); }
+        .ret-chip { display:inline-block; margin:4px 0 2px; font-size:.74rem; line-height:1.4; color:#92400e; background:#fffbeb; border:1px solid #fcd34d; border-radius:8px; padding:3px 8px; }
+        .ret-chip b { font-weight:800; }
+        .ret-chip .ret-venc { color:#b91c1c; font-weight:700; }
+        .ret-chip.err { color:#991b1b; background:#fee2e2; border-color:#fca5a5; }
+        body.dark .ret-chip, [data-theme="dark"] .ret-chip { background:#2a1d0a; border-color:#92400e; color:#fcd34d; }
         .code-badge {
             display: inline-block;
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -3188,6 +3193,17 @@
             applyAccess();
         }
 
+        // Quantos registros deste tipo estão no sistema de origem dentro do período de retenção
+        // (conexões configuradas no Arquivo Morto Digital; calculado em arquivo-morto/retencao.js)
+        function retencaoHtml(reg) {
+            const r = window.lmRetencao && window.lmRetencao.get(reg.id);
+            if (!r) return '';
+            if (r.erro) return `<div class="ret-chip err" title="${esc(r.erro)}">⚠️ Não foi possível contar os registros no sistema</div>`;
+            const hora = new Date(r.em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            const dica = `No sistema de origem: ${r.total} no total · ${r.emRetencao} em retenção${r.proximos ? ' (' + r.proximos + ' vencem em breve)' : ''} · ${r.vencidos} com retenção vencida · ${r.emUso} em uso (abertos)${r.semData ? ' · ' + r.semData + ' sem data' : ''}. Conferido às ${hora}.`;
+            return `<div class="ret-chip" title="${esc(dica)}">📄 <b>${r.emRetencao}</b> ${r.emRetencao === 1 ? 'registro' : 'registros'} em retenção${r.vencidos ? ` · <span class="ret-venc">${r.vencidos} ${r.vencidos === 1 ? 'vencido' : 'vencidos'}</span>` : ''}${r.emUso ? ` · ${r.emUso} em uso` : ''}</div>`;
+        }
+
         function updateCounters() {
             const totalDocs = db.documents.length;
             const totalRegs = db.records.length;
@@ -3311,6 +3327,7 @@
                         <td>
                             <div style="font-size:0.8rem; overflow-wrap:anywhere;">${linkify(reg.location)}</div>
                             ${reg.system ? `<div class="sys-chip">🖥️ ${esc(reg.system)}</div>` : ''}
+                            ${retencaoHtml(reg)}
                             <div style="font-size:0.76rem; color:var(--text-muted);">${esc(reg.access)}</div>
                         </td>
                         <td><strong>${esc(reg.retention)}</strong></td>
@@ -4907,8 +4924,26 @@
                 document.getElementById('loginScreen').classList.remove('open');
                 toast('Bem-vindo(a), ' + currentUser.name + ' (' + ROLE_LABEL[currentUser.role] + ').', 'success');
                 nv.F.updateDoc(fD('usuarios', currentUser.uid), { ultimoAcesso: Date.now() }).catch(() => {});
+                iniciarRetencao();
             }
         }
+        /* ---------- Registros dentro do período de retenção (sistemas conectados no Arquivo Morto) ---------- */
+        let _retTimer = null, _retRodando = false;
+        async function atualizarRetencao() {
+            if (_retRodando || !nv.carregado || !currentUser) return; _retRodando = true;
+            try {
+                const F = nv.F, s = await F.getDoc(fD('sistema', 'arquivo'));
+                const cfg = s.exists() ? JSON.parse(s.data().json || '{}') : {};
+                if (!cfg.fontes || !Object.keys(cfg.fontes).length) { window.lmRetencao = null; return; }
+                const mod = await import(location.origin + '/listamestra/arquivo-morto/retencao.js');
+                window.lmRetencao = await mod.contarRetencao(F, cfg, db.records);
+                if (typeof renderMasterTable === 'function') renderMasterTable();
+            } catch (e) { console.warn('[retenção]', e); }
+            finally { _retRodando = false; }
+        }
+        function iniciarRetencao() { clearInterval(_retTimer); atualizarRetencao(); _retTimer = setInterval(atualizarRetencao, 5 * 60 * 1000); }
+        window.lmAtualizarRetencao = atualizarRetencao;
+
         function enviarDadosLocais(loc) {
             ['departments', 'responsibles', 'documents', 'records'].forEach(k => { if (Array.isArray(loc[k])) db[k] = loc[k]; });
             Object.values(CATALOGS).forEach(c => { if (Array.isArray(loc[c.key])) db[c.key] = loc[c.key]; });

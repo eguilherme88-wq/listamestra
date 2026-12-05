@@ -43,7 +43,8 @@ service cloud.firestore {
     // Acesso restrito a Master e Administrador (consultar, conectar sistemas, transferir e arquivar);
     // só o Administrador apaga (restaurar à origem ou eliminar com termo). O histórico não pode ser alterado.
     function gestorArquivo() { return staff() && (perfil() == 'admin' || perfil() == 'master'); }
-    match /sistema/arquivo { allow get, write: if gestorArquivo(); }
+    // conexões com os sistemas (sem dados dos registros): a Lista Mestra lê para mostrar quantos estão em retenção
+    match /sistema/arquivo { allow get: if staff(); allow write: if gestorArquivo(); }
     match /sistema/arquivo_exec { allow get, write: if gestorArquivo(); }
     match /arquivo_morto/{id} {
       allow read, create, update: if gestorArquivo();
