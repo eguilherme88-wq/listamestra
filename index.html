@@ -965,6 +965,24 @@
         .sortable-th .sort-arrow { font-size:.7rem; opacity:.45; margin-left:2px; }
         .sortable-th.sorted { color:var(--primary, #2563eb); }
         .sortable-th.sorted .sort-arrow { opacity:1; }
+        .appr-badge { display:inline-block; padding:2px 9px; border-radius:999px; font-size:.72rem; font-weight:700; white-space:nowrap; }
+        .appr-none { background:rgba(100,116,139,.14); color:#475569; }
+        .appr-pend { background:#fef3c7; color:#92400e; }
+        .appr-ok { background:#dcfce7; color:#166534; }
+        .appr-rej { background:#fee2e2; color:#991b1b; }
+        .appr-old { background:#ffedd5; color:#9a3412; }
+        .appr-meta { display:block; font-size:.72rem; color:var(--text-muted); margin-top:3px; line-height:1.35; }
+        .appr-actions { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; }
+        .appr-actions .btn { padding:.22rem .55rem; font-size:.74rem; }
+        .approval-banner { margin-bottom:14px; padding:12px 16px; border-radius:12px; border:1px solid #fcd34d; background:#fffbeb; color:#78350f; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; font-size:.88rem; }
+        .approval-banner a { color:#92400e; font-weight:700; }
+        .appr-list { max-height:220px; overflow:auto; border:1px solid var(--border-color, rgba(127,127,127,.25)); border-radius:10px; margin:8px 0 12px; }
+        .appr-list table { width:100%; font-size:.8rem; border-collapse:collapse; }
+        .appr-list td, .appr-list th { padding:6px 9px; border-bottom:1px solid var(--border-color, rgba(127,127,127,.15)); text-align:left; }
+        .appr-hist { font-size:.84rem; padding-left:18px; }
+        .appr-hist li { margin-bottom:8px; }
+        .print-sign .sig-digital { font-size:7.5pt; color:#166534; font-weight:700; margin-top:2px; }
+        .print-sign .sig-pending { font-size:7.5pt; color:#92400e; margin-top:2px; }
         .field-hint { display:block; margin-top:4px; font-size:.74rem; color:var(--text-muted); }
         .reg-system-box { border:1px dashed var(--primary, #2563eb); border-radius:10px; padding:10px 12px; background:var(--primary-soft, rgba(37,99,235,.06)); }
         .sys-chip { display:inline-block; margin-top:3px; font-size:.74rem; font-weight:600; color:var(--text-primary); }
@@ -1644,6 +1662,7 @@
 
                 <!-- PÁGINA 1: LISTA MESTRA -->
                 <section id="view-master" class="page-view active">
+                    <div id="approvalBanner" class="approval-banner no-print" style="display:none;"></div>
                     <!-- Painel de Explicação (Documentos x Registros) -->
                     <div class="guide-panel" id="guidePanel">
                         <div class="guide-header">
@@ -1849,6 +1868,7 @@
                                         <th>Departamento</th>
                                         <th>Descrição</th>
                                         <th>Elabora / Aprova</th>
+                                        <th>Aprovação Digital</th>
                                         <th>Itens Vinculados</th>
                                         <th>Status</th>
                                         <th style="text-align:right;">Ações</th>
@@ -2047,6 +2067,7 @@
                                 <div class="form-group"><label>Nível de acesso *</label><select id="userRole" class="form-control"><option value="usuario">Usuário</option><option value="master">Master</option><option value="admin">Administrador</option></select></div>
                                 <div class="form-group"><label id="userPassLabel">Senha *</label><input type="password" id="userPass" class="form-control" placeholder="Mínimo 6 caracteres" minlength="6"></div>
                                 <div class="form-group"><label>Status</label><select id="userActive" class="form-control"><option value="1">Ativo</option><option value="0">Inativo</option></select></div>
+                                <div class="form-group"><label>Responsável vinculado (aprovação digital)</label><select id="userResp" class="form-control"></select><small class="field-hint">Este login poderá aprovar digitalmente as listas dos departamentos em que o responsável é o aprovador.</small></div>
                                 <div style="display:flex;gap:.5rem;align-items:flex-end;"><button type="submit" class="btn btn-primary">Salvar usuário</button><button type="button" class="btn btn-outline" onclick="resetUserForm()">Limpar</button></div>
                             </form>
                         </div>
@@ -2296,6 +2317,20 @@
                     <button type="submit" class="btn btn-primary">Salvar Registro</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- MODAL APROVAÇÃO DIGITAL -->
+    <div class="modal-backdrop" id="apprModal" role="dialog" aria-modal="true" aria-labelledby="apprModalTitle">
+        <div class="modal-card">
+            <div class="modal-head">
+                <h2 id="apprModalTitle">Aprovação digital</h2>
+                <button type="button" class="action-icon-btn" onclick="closeModal('apprModal')" aria-label="Fechar">
+                    <svg class="svg-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            <div class="modal-body" id="apprModalBody"></div>
+            <div class="modal-foot" id="apprModalFoot"></div>
         </div>
     </div>
 
@@ -2725,18 +2760,26 @@
             if(!requirePerm('manageUsers')) return;
             confirmDialog('Restaurar matriz padrão', 'Voltar Master e Usuário para os acessos padrão?', ()=>{ db.rolePerms = null; saveDB(); applyAccess(); renderAll(); toast('Matriz padrão restaurada.', 'success'); });
         }
+        function fillUserRespSelect(val){
+            const el=document.getElementById('userResp'); if(!el) return;
+            const names=db.responsibles.map(r=>r.name).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+            if(val && !names.includes(val)) names.unshift(val);
+            el.innerHTML='<option value="">— Nenhum —</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
+            el.value=val||'';
+        }
         function renderUsers(){
+            if(document.getElementById('userResp') && !document.getElementById('userResp').options.length) fillUserRespSelect('');
             const tb=document.getElementById('usersTbody'); if(!tb) return;
             const mt=document.getElementById('matrixTable'); if(mt){
                 let h='<thead><tr><th>Recurso</th><th>Administrador</th><th>Master</th><th>Usuário</th></tr></thead><tbody>';
                 h+=ACCESS_MATRIX.map(r=>'<tr><td>'+r.label+'</td>'+matrixCell('admin',r.key)+matrixCell('master',r.key)+matrixCell('usuario',r.key)+'</tr>').join('');
                 mt.innerHTML=h+'</tbody>';
             }
-            tb.innerHTML=(db.users||[]).map(u=>'<tr><td><b>'+esc(u.login)+'</b></td><td>'+esc(u.name)+'</td><td><span class="role-badge role-'+u.role+'">'+ROLE_LABEL[u.role]+'</span></td><td>'+(u.active?'✅ Ativo':'⛔ Inativo')+'</td><td style="text-align:right;white-space:nowrap;"><button type="button" class="action-icon-btn" onclick="editUserForm(\''+u.id+'\')" title="Editar">✏️</button> <button type="button" class="action-icon-btn" onclick="deleteUser(\''+u.id+'\')" title="Excluir">🗑️</button></td></tr>').join('') || '<tr><td colspan="5">Nenhum usuário.</td></tr>';
+            tb.innerHTML=(db.users||[]).map(u=>'<tr><td><b>'+esc(u.login)+'</b></td><td>'+esc(u.name)+(u.respName?'<br><small style="color:var(--text-muted);">✍️ '+esc(u.respName)+'</small>':'')+'</td><td><span class="role-badge role-'+u.role+'">'+ROLE_LABEL[u.role]+'</span></td><td>'+(u.active?'✅ Ativo':'⛔ Inativo')+'</td><td style="text-align:right;white-space:nowrap;"><button type="button" class="action-icon-btn" onclick="editUserForm(\''+u.id+'\')" title="Editar">✏️</button> <button type="button" class="action-icon-btn" onclick="deleteUser(\''+u.id+'\')" title="Excluir">🗑️</button></td></tr>').join('') || '<tr><td colspan="5">Nenhum usuário.</td></tr>';
         }
-        function resetUserForm(){ document.getElementById('userEditId').value=''; ['userLogin','userName','userPass'].forEach(id=>document.getElementById(id).value=''); document.getElementById('userRole').value='usuario'; document.getElementById('userActive').value='1'; document.getElementById('userPassLabel').textContent='Senha *'; document.getElementById('userPass').required=true; }
-        function editUserForm(id){ if(!requirePerm('manageUsers')) return; const u=(db.users||[]).find(x=>x.id===id); if(!u) return; document.getElementById('userEditId').value=u.id; document.getElementById('userLogin').value=u.login; document.getElementById('userName').value=u.name; document.getElementById('userRole').value=u.role; document.getElementById('userActive').value=u.active?'1':'0'; document.getElementById('userPass').value=''; document.getElementById('userPassLabel').textContent='Nova senha (deixe em branco para manter)'; document.getElementById('userPass').required=false; document.getElementById('view-users').scrollIntoView({behavior:'smooth'}); }
-        function saveUserForm(e){ e.preventDefault(); if(!requirePerm('manageUsers')) return; const id=document.getElementById('userEditId').value; const login=document.getElementById('userLogin').value.trim().toLowerCase(); const name=document.getElementById('userName').value.trim(); const role=document.getElementById('userRole').value; const pass=document.getElementById('userPass').value; const active=document.getElementById('userActive').value==='1'; if(!login||!name) return; if((db.users||[]).some(x=>x.login.toLowerCase()===login && x.id!==id)){ toast('Este usuário já existe.', 'warning'); return; } if(!id && !pass){ toast('Informe a senha do novo usuário.', 'warning'); return; } if(id){ const u=db.users.find(x=>x.id===id); Object.assign(u,{login,name,role,active}); if(pass) u.pass=hashPass(pass); if(currentUser&&currentUser.id===id) currentUser=u; } else db.users.push({ id:'u-'+Date.now(), login, name, role, pass:hashPass(pass), active }); saveDB(); renderAll(); resetUserForm(); toast('Usuário salvo.', 'success'); }
+        function resetUserForm(){ document.getElementById('userEditId').value=''; ['userLogin','userName','userPass'].forEach(id=>document.getElementById(id).value=''); document.getElementById('userRole').value='usuario'; document.getElementById('userActive').value='1'; fillUserRespSelect(''); document.getElementById('userPassLabel').textContent='Senha *'; document.getElementById('userPass').required=true; }
+        function editUserForm(id){ if(!requirePerm('manageUsers')) return; const u=(db.users||[]).find(x=>x.id===id); if(!u) return; document.getElementById('userEditId').value=u.id; document.getElementById('userLogin').value=u.login; document.getElementById('userName').value=u.name; document.getElementById('userRole').value=u.role; document.getElementById('userActive').value=u.active?'1':'0'; fillUserRespSelect(u.respName||''); document.getElementById('userPass').value=''; document.getElementById('userPassLabel').textContent='Nova senha (deixe em branco para manter)'; document.getElementById('userPass').required=false; document.getElementById('view-users').scrollIntoView({behavior:'smooth'}); }
+        function saveUserForm(e){ e.preventDefault(); if(!requirePerm('manageUsers')) return; const id=document.getElementById('userEditId').value; const login=document.getElementById('userLogin').value.trim().toLowerCase(); const name=document.getElementById('userName').value.trim(); const role=document.getElementById('userRole').value; const pass=document.getElementById('userPass').value; const active=document.getElementById('userActive').value==='1'; const respName=document.getElementById('userResp').value; if(!login||!name) return; if((db.users||[]).some(x=>x.login.toLowerCase()===login && x.id!==id)){ toast('Este usuário já existe.', 'warning'); return; } if(!id && !pass){ toast('Informe a senha do novo usuário.', 'warning'); return; } if(id){ const u=db.users.find(x=>x.id===id); Object.assign(u,{login,name,role,active,respName}); if(pass) u.pass=hashPass(pass); if(currentUser&&currentUser.id===id) currentUser=u; } else db.users.push({ id:'u-'+Date.now(), login, name, role, pass:hashPass(pass), active, respName }); saveDB(); renderAll(); resetUserForm(); toast('Usuário salvo.', 'success'); }
         function deleteUser(id){ if(!requirePerm('manageUsers')) return; if(currentUser && currentUser.id===id){ toast('Você não pode excluir o usuário logado.', 'warning'); return; } const u=(db.users||[]).find(x=>x.id===id); if(!u) return; confirmDialog('Excluir usuário', 'Excluir o usuário "'+u.login+'" ('+ROLE_LABEL[u.role]+')?', ()=>{ db.users=db.users.filter(x=>x.id!==id); saveDB(); renderAll(); toast('Usuário excluído.', 'success'); }); }
 
         function loadPrefs() {
@@ -3067,6 +3110,7 @@
             renderDepartments();
             renderResponsibles();
             Object.keys(CATALOGS).forEach(renderCatalog);
+            renderApprovalBanner();
             renderUsers();
             applyAccess();
         }
@@ -3222,7 +3266,7 @@
             });
 
             if (!list.length) {
-                tbody.innerHTML = emptyRow(7, 'Nenhum departamento cadastrado.');
+                tbody.innerHTML = emptyRow(8, 'Nenhum departamento cadastrado.');
                 return;
             }
 
@@ -3235,6 +3279,7 @@
                         <td><strong style="color:var(--text-primary);">${esc(d.name)}</strong></td>
                         <td>${esc(d.description || '—')}</td>
                         <td style="font-size:.8rem;"><span style="color:var(--text-muted);">Elabora:</span> ${esc(d.preparedBy || '—')}<br><span style="color:var(--text-muted);">Aprova:</span> ${esc(d.approvedBy || '—')}</td>
+                        <td>${approvalCellHtml(d)}</td>
                         <td>${count}</td>
                         <td><span class="status-tag ${d.status === 'Ativo' ? 'ativo' : 'inativo'}">${esc(d.status)}</span></td>
                         <td style="text-align:right; white-space:nowrap;">
@@ -3557,6 +3602,132 @@
             openModal('deptModal');
         }
 
+        // ===================== APROVAÇÃO DIGITAL DA LISTA MESTRA (por departamento) =====================
+        function apprHash(str) { let h1 = 0x811c9dc5, h2 = 5381; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619) >>> 0; h2 = ((h2 * 33) ^ c) >>> 0; } return (h1.toString(36) + h2.toString(36)).toUpperCase(); }
+        function deptItems(d) {
+            const byCode = (a, b) => String(a.code).localeCompare(String(b.code), 'pt-BR', { numeric: true });
+            return { docs: db.documents.filter(x => x.department === d.name).slice().sort(byCode), regs: db.records.filter(x => x.department === d.name).slice().sort(byCode) };
+        }
+        // "Impressão digital" do conteúdo: se qualquer item do departamento mudar, a aprovação fica desatualizada
+        function deptFingerprint(d) {
+            const { docs, regs } = deptItems(d);
+            const pick = (o, keys) => keys.map(k => o[k] ?? '').join('|');
+            const txt = docs.map(x => pick(x, ['code','title','type','revision','issueDate','nextReview','owner','status','location'])).join('\n') + '\n#\n'
+                      + regs.map(x => pick(x, ['code','name','refDoc','owner','medium','location','system','access','retention','disposition'])).join('\n');
+            return apprHash(txt);
+        }
+        function apprStatus(d) {
+            const a = d.approval;
+            if (!a || !a.status) return 'none';
+            if (a.status === 'aprovado' && a.fingerprint !== deptFingerprint(d)) return 'desatualizada';
+            return a.status;
+        }
+        function fmtDT(iso) { try { return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }); } catch (e) { return iso || ''; } }
+        function isApproverOf(d) {
+            if (!currentUser || !d.approvedBy) return false;
+            return (currentUser.respName || currentUser.name) === d.approvedBy;
+        }
+        function approvalCellHtml(d) {
+            const st = apprStatus(d), a = d.approval || {};
+            const badge = {
+                none: '<span class="appr-badge appr-none">Não enviada</span>',
+                pendente: '<span class="appr-badge appr-pend">⏳ Aguardando aprovação</span>',
+                aprovado: '<span class="appr-badge appr-ok">✔ Aprovada</span>',
+                reprovado: '<span class="appr-badge appr-rej">✖ Reprovada</span>',
+                desatualizada: '<span class="appr-badge appr-old">⚠ Alterada após aprovação</span>'
+            }[st];
+            let meta = '';
+            if (st === 'pendente') meta = `Enviada por ${esc(a.sentBy)} em ${fmtDT(a.sentAt)}`;
+            if (st === 'aprovado' || st === 'desatualizada') meta = `${esc(a.decidedBy)} • ${fmtDT(a.decidedAt)}<br>Cód.: ${esc(a.code)}`;
+            if (st === 'reprovado') meta = `${esc(a.decidedBy)} • ${fmtDT(a.decidedAt)}${a.comment ? '<br>“' + esc(a.comment) + '”' : ''}`;
+            const btns = [];
+            if (isApproverOf(d) && st === 'pendente') btns.push(`<button type="button" class="btn btn-primary" onclick="openApprovalDecision('${d.id}')">✍️ Aprovar / Reprovar</button>`);
+            else if (hasPerm('edit') && st !== 'pendente' && st !== 'aprovado') btns.push(`<button type="button" class="btn btn-outline" onclick="sendForApproval('${d.id}')">📤 Enviar p/ aprovação</button>`);
+            if (hasPerm('edit') && st === 'pendente' && !isApproverOf(d)) btns.push(`<button type="button" class="btn btn-outline" onclick="cancelApproval('${d.id}')">Cancelar envio</button>`);
+            if ((a.history || []).length) btns.push(`<button type="button" class="btn btn-outline" onclick="openApprovalHistory('${d.id}')">📜 Histórico</button>`);
+            return badge + (meta ? `<span class="appr-meta">${meta}</span>` : '') + (btns.length ? `<div class="appr-actions">${btns.join('')}</div>` : '');
+        }
+        function apprLog(d, entry) { d.approval.history = d.approval.history || []; d.approval.history.unshift({ at: new Date().toISOString(), ...entry }); }
+
+        function sendForApproval(id) {
+            if (!requirePerm('edit')) return;
+            const d = db.departments.find(x => x.id === id); if (!d) return;
+            if (!d.approvedBy) { toast('Defina quem aprova no cadastro do departamento antes de enviar.', 'warning'); editDepartment(id); return; }
+            const { docs, regs } = deptItems(d);
+            if (!docs.length && !regs.length) { toast('Este departamento não tem documentos nem registros para aprovar.', 'warning'); return; }
+            const hasLogin = (db.users || []).some(u => u.active && (u.respName || u.name) === d.approvedBy);
+            confirmDialog('Enviar para aprovação', `Enviar a Lista Mestra de "${d.name}" (${docs.length} documento(s) e ${regs.length} registro(s)) para aprovação digital de ${d.approvedBy}?` + (hasLogin ? '' : ` Atenção: ${d.approvedBy} ainda não tem login vinculado (Usuários e Acessos › Responsável vinculado).`), () => {
+                d.approval = { ...(d.approval || {}), status: 'pendente', sentBy: currentUser.name, sentAt: new Date().toISOString(), fingerprint: deptFingerprint(d), decidedBy: '', decidedAt: '', code: '', comment: '' };
+                apprLog(d, { action: 'Enviada para aprovação', by: currentUser.name });
+                saveDB(); renderAll(); toast('Lista enviada para aprovação de ' + d.approvedBy + '.', 'success');
+            });
+        }
+        function cancelApproval(id) {
+            if (!requirePerm('edit')) return;
+            const d = db.departments.find(x => x.id === id); if (!d || !d.approval) return;
+            confirmDialog('Cancelar envio', `Cancelar o pedido de aprovação de "${d.name}"?`, () => {
+                d.approval.status = '';
+                apprLog(d, { action: 'Envio cancelado', by: currentUser.name });
+                saveDB(); renderAll(); toast('Envio cancelado.', 'info');
+            });
+        }
+        function openApprovalDecision(id) {
+            const d = db.departments.find(x => x.id === id); if (!d) return;
+            if (!isApproverOf(d)) { toast('Somente ' + (d.approvedBy || 'o aprovador do departamento') + ' pode aprovar esta lista.', 'warning'); return; }
+            const { docs, regs } = deptItems(d);
+            const changed = d.approval && d.approval.fingerprint !== deptFingerprint(d);
+            const rows = docs.map(x => `<tr><td><b>${esc(x.code)}</b></td><td>${esc(x.title)}</td><td>Documento • ${esc(x.revision || '')}</td></tr>`).join('')
+                       + regs.map(x => `<tr><td><b>${esc(x.code)}</b></td><td>${esc(x.name)}</td><td>Registro • ${esc(x.retention || '')}</td></tr>`).join('');
+            document.getElementById('apprModalTitle').textContent = 'Aprovação digital — ' + d.name;
+            document.getElementById('apprModalBody').innerHTML = `
+                <p style="margin:0 0 6px;">Enviada por <b>${esc(d.approval.sentBy)}</b> em ${fmtDT(d.approval.sentAt)}. Elaborado por: <b>${esc(d.preparedBy || '—')}</b>.</p>
+                ${changed ? '<p class="appr-badge appr-old" style="display:block; white-space:normal; margin-bottom:8px;">⚠ Itens foram alterados depois do envio. A aprovação valerá para o conteúdo atual abaixo.</p>' : ''}
+                <div class="appr-list"><table><thead><tr><th>Código</th><th>Título</th><th>Tipo</th></tr></thead><tbody>${rows}</tbody></table></div>
+                <div class="form-group"><label for="apprComment">Comentário <small style="color:var(--text-muted);">(obrigatório para reprovar)</small></label><input type="text" id="apprComment" class="form-control" placeholder="Ex.: De acordo / Ajustar retenção do REG-..."></div>
+                <div class="form-group"><label for="apprPass">Confirme sua senha para assinar <span class="req">*</span></label><input type="password" id="apprPass" class="form-control" autocomplete="current-password"></div>
+                <small class="field-hint">Assinando como <b>${esc(currentUser.name)}</b> (${esc(d.approvedBy)}). Data, hora e código de verificação ficam registrados e saem na impressão.</small>`;
+            document.getElementById('apprModalFoot').innerHTML = `
+                <button type="button" class="btn btn-outline" onclick="closeModal('apprModal')">Cancelar</button>
+                <button type="button" class="btn btn-outline" style="color:#b91c1c; border-color:#fca5a5;" onclick="decideApproval('${d.id}', false)">✖ Reprovar</button>
+                <button type="button" class="btn btn-primary" onclick="decideApproval('${d.id}', true)">✔ Aprovar e assinar</button>`;
+            openModal('apprModal');
+            setTimeout(() => document.getElementById('apprPass').focus(), 60);
+        }
+        function decideApproval(id, approve) {
+            const d = db.departments.find(x => x.id === id); if (!d || !isApproverOf(d)) return;
+            const pass = document.getElementById('apprPass').value;
+            const comment = document.getElementById('apprComment').value.trim();
+            if (!pass || hashPass(pass) !== currentUser.pass) { toast('Senha incorreta. A assinatura não foi registrada.', 'error'); return; }
+            if (!approve && !comment) { toast('Informe o motivo da reprovação no comentário.', 'warning'); document.getElementById('apprComment').focus(); return; }
+            const now = new Date().toISOString();
+            const fp = deptFingerprint(d);
+            const code = apprHash(d.id + '|' + fp + '|' + currentUser.login + '|' + now).slice(0, 10);
+            Object.assign(d.approval, { status: approve ? 'aprovado' : 'reprovado', decidedBy: currentUser.name, decidedLogin: currentUser.login, decidedAt: now, fingerprint: fp, code: approve ? code : '', comment });
+            apprLog(d, { action: approve ? 'Aprovada e assinada digitalmente' : 'Reprovada', by: currentUser.name, comment, code: approve ? code : '' });
+            saveDB(); closeModal('apprModal'); renderAll();
+            toast(approve ? 'Lista aprovada e assinada. Código ' + code + '.' : 'Lista reprovada. O elaborador verá o motivo.', approve ? 'success' : 'warning');
+        }
+        function openApprovalHistory(id) {
+            const d = db.departments.find(x => x.id === id); if (!d) return;
+            const h = (d.approval && d.approval.history) || [];
+            document.getElementById('apprModalTitle').textContent = 'Histórico de aprovação — ' + d.name;
+            document.getElementById('apprModalBody').innerHTML = h.length ? '<ul class="appr-hist">' + h.map(e => `<li><b>${fmtDT(e.at)}</b> — ${esc(e.action)} por ${esc(e.by)}${e.code ? ' • Cód. ' + esc(e.code) : ''}${e.comment ? '<br><span style="color:var(--text-muted);">“' + esc(e.comment) + '”</span>' : ''}</li>`).join('') + '</ul>' : '<p>Sem histórico.</p>';
+            document.getElementById('apprModalFoot').innerHTML = `<button type="button" class="btn btn-primary" onclick="closeModal('apprModal')">Fechar</button>`;
+            openModal('apprModal');
+        }
+        function renderApprovalBanner() {
+            const el = document.getElementById('approvalBanner'); if (!el) return;
+            const mine = db.departments.filter(d => isApproverOf(d) && apprStatus(d) === 'pendente');
+            const rej = hasPerm('edit') ? db.departments.filter(d => apprStatus(d) === 'reprovado') : [];
+            const old = hasPerm('edit') ? db.departments.filter(d => apprStatus(d) === 'desatualizada') : [];
+            const parts = [];
+            if (mine.length) parts.push(`✍️ <b>${mine.length}</b> lista(s) aguardando sua aprovação: ${mine.map(d => `<a href="#" onclick="openApprovalDecision('${d.id}'); return false;">${esc(d.name)}</a>`).join(', ')}`);
+            if (rej.length) parts.push(`✖ Lista reprovada: ${rej.map(d => esc(d.name)).join(', ')}`);
+            if (old.length) parts.push(`⚠ Alterada após a aprovação (reenviar): ${old.map(d => esc(d.name)).join(', ')}`);
+            el.style.display = parts.length ? '' : 'none';
+            el.innerHTML = parts.length ? `<div>${parts.join('<br>')}</div><button type="button" class="btn btn-outline" onclick="switchPage('departments')">Ver em Departamentos</button>` : '';
+        }
+
         function fillDeptSignSelects(prep, appr) {
             const names = db.responsibles.filter(r => r.status === 'Ativo').map(r => r.name).sort((a, b) => a.localeCompare(b, 'pt-BR'));
             [['deptPreparedBy', prep], ['deptApprovedBy', appr]].forEach(([id, val]) => {
@@ -3828,11 +3999,19 @@
             const names = fDept ? [fDept] : Array.from(new Set(items.map(i => i.department).filter(Boolean)));
             const depts = names.map(n => db.departments.find(d => d.name === n)).filter(d => d && (d.preparedBy || d.approvedBy));
             const role = n => { const r = db.responsibles.find(x => x.name === n); return r && r.role ? r.role : ''; };
-            const cell = (label, name) => '<div class="sig-cell"><div class="sig-line"></div><div class="sig-name">' + (name ? esc(name) : '&nbsp;') + '</div>'
-                + (name && role(name) ? '<div class="sig-role">' + esc(role(name)) + '</div>' : '') + '<div class="sig-label">' + label + '</div></div>';
+            const cell = (label, name, extra) => '<div class="sig-cell"><div class="sig-line"></div><div class="sig-name">' + (name ? esc(name) : '&nbsp;') + '</div>'
+                + (name && role(name) ? '<div class="sig-role">' + esc(role(name)) + '</div>' : '') + '<div class="sig-label">' + label + '</div>' + (extra || '') + '</div>';
+            const digital = d => {
+                const st = apprStatus(d), a = d.approval || {};
+                if (st === 'aprovado') return '<div class="sig-digital">✔ Aprovado digitalmente em ' + esc(fmtDT(a.decidedAt)) + ' • Cód. ' + esc(a.code) + '</div>';
+                if (st === 'pendente') return '<div class="sig-pending">⏳ Aguardando aprovação digital</div>';
+                if (st === 'desatualizada') return '<div class="sig-pending">⚠ Lista alterada após a aprovação de ' + esc(fmtDT(a.decidedAt)) + '</div>';
+                if (st === 'reprovado') return '<div class="sig-pending">✖ Reprovada em ' + esc(fmtDT(a.decidedAt)) + '</div>';
+                return '';
+            };
             if (!depts.length) return '<div class="print-sign">' + cell('Elaborado por', '') + cell('Aprovado por', '') + '</div>';
             return depts.map(d => '<div class="print-sign-block">' + (depts.length > 1 || !fDept ? '<div class="sig-dept">' + esc(d.name) + '</div>' : '')
-                + '<div class="print-sign">' + cell('Elaborado por', d.preparedBy) + cell('Aprovado por', d.approvedBy) + '</div></div>').join('');
+                + '<div class="print-sign">' + cell('Elaborado por', d.preparedBy) + cell('Aprovado por', d.approvedBy, digital(d)) + '</div></div>').join('');
         }
         function currentFilterLabel(){
             try {
