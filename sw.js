@@ -2,7 +2,7 @@
    Isolamento: escopo /listamestra/, caches com prefixo próprio e nenhuma
    interferência em caches ou requisições de outros apps do mesmo domínio. */
 const APP_PREFIX = 'listamestra-';
-const CACHE_VERSION = 'v12';
+const CACHE_VERSION = 'v13';
 const CACHE_NAME = APP_PREFIX + CACHE_VERSION;
 const SCOPE = self.registration.scope; // ex.: https://eguilherme88-wq.github.io/listamestra/
 
@@ -10,6 +10,7 @@ const PRECACHE = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './infografico-registro.html',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
