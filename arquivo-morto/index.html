@@ -91,6 +91,22 @@ label.lb{display:block;font-size:.78rem;font-weight:600;color:var(--tx2);margin-
 .dot.off{background:#94a3b8}.dot.run{background:#f59e0b;animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.35}}
 .main{flex:1;min-width:0;display:flex;flex-direction:column}
+.side{transition:width .2s}
+.nav button span,.brand>div:last-child,.side-foot .st span:last-child,.side-foot #lastRun,.nav .sec{white-space:nowrap;overflow:hidden}
+.nav .sec{font-size:.66rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sb-mut);padding:.8rem .75rem .25rem}
+.nav a.lnk{display:flex;align-items:center;gap:11px;padding:.62rem .75rem;color:var(--sb-tx);border-radius:9px;text-decoration:none;font-weight:500;font-size:.88rem}
+.nav a.lnk:hover{background:var(--sb-hv)}
+body.col .side{width:72px}
+body.col .brand{justify-content:center;padding:18px 8px 14px}
+body.col .brand>div:last-child,body.col .nav button>span:not(.cnt),body.col .nav a.lnk>span,body.col .nav .sec,body.col #autoTxt,body.col #lastRun{display:none}
+body.col .nav button,body.col .nav a.lnk{justify-content:center;padding:.62rem;position:relative}
+body.col .nav .cnt{position:absolute;top:2px;right:4px;font-size:.6rem;padding:0 5px}
+body.col .side-foot{display:flex;justify-content:center}
+.mid-tg{position:fixed;left:244px;top:50%;transform:translateY(-50%);z-index:30;width:26px;height:64px;background:var(--pri);color:#fff;border:0;border-radius:0 10px 10px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:2px 0 10px rgba(0,0,0,.25);transition:left .2s,background .15s}
+.mid-tg:hover{background:var(--pri-h)}
+.mid-tg svg{transition:transform .2s}
+body.col .mid-tg{left:72px}
+body.col .mid-tg svg{transform:rotate(180deg)}
 .top{position:sticky;top:0;z-index:4;background:var(--sf);border-bottom:1px solid var(--bd);padding:12px 22px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .top .ttl{flex:1;min-width:200px}
 .top h2{margin:0;font-size:1.12rem}
@@ -194,6 +210,17 @@ pre.json{background:#0f172a;color:#e2e8f0;border-radius:8px;padding:10px;font-si
   .side{position:fixed;left:0;top:0;transform:translateX(-100%);transition:transform .2s;box-shadow:var(--sh2)}
   body.menu .side{transform:none}
   .menu-btn{display:inline-flex}
+  .mid-tg{left:0}
+  body.menu .mid-tg{left:244px}
+  body.col .side{width:244px}
+  body.col .brand>div:last-child,body.col .nav button>span:not(.cnt),body.col .nav a.lnk>span,body.col .nav .sec,body.col #autoTxt,body.col #lastRun{display:revert}
+  body.col .nav button,body.col .nav a.lnk{justify-content:flex-start;padding:.62rem .75rem}
+  body.col .nav .cnt{position:static;font-size:.68rem;padding:1px 7px}
+  body.col .side-foot{display:block}
+  body.col .mid-tg{left:0}body.col.menu .mid-tg{left:244px}
+  body.col .mid-tg svg{transform:none}
+  body.menu .mid-tg svg{transform:rotate(0)}
+  body:not(.menu) .mid-tg svg{transform:rotate(180deg)}
   .content{padding:14px}
   .top{padding:10px 14px}
   .meta{grid-template-columns:1fr 1fr}
@@ -230,7 +257,7 @@ pre.json{background:#0f172a;color:#e2e8f0;border-radius:8px;padding:10px;font-si
     <div id="loginBox">
       <p class="mut" style="text-align:center" id="loginMsg">Conectando ao servidor…</p>
     </div>
-    <div class="login-foot">Use o mesmo usuário e senha da <b>Lista Mestra</b>.<br>© Partner Sistemas Modulares</div>
+    <div class="login-foot">Use o mesmo usuário e senha da <b>Lista Mestra</b> (Administrador ou Master).<br>© Partner Sistemas Modulares</div>
   </div>
 </div>
 
@@ -247,6 +274,7 @@ pre.json{background:#0f172a;color:#e2e8f0;border-radius:8px;padding:10px;font-si
       <div id="lastRun">—</div>
     </div>
   </aside>
+  <button class="mid-tg" id="midTg" title="Recolher / expandir menu" aria-label="Recolher ou expandir menu lateral"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
   <div class="main">
     <header class="top">
       <button class="btn out ic menu-btn" id="menuBtn" aria-label="Menu"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
@@ -477,6 +505,13 @@ function telaLogin(msg) {
     } catch (err) { telaLogin(erroMsg(err)); }
   };
 }
+function telaSemAcesso() {
+  $('#login').hidden = false; $('#app').hidden = true;
+  $('#loginBox').innerHTML = `<div class="login-err">O Arquivo Morto Digital é restrito a <b>Administradores</b> e <b>Masters</b>.</div>
+    <p class="mut sm" style="text-align:center">Você entrou como <b>${esc(S.perfil.name || S.perfil.login || '')}</b> (${esc(ROLE_LABEL[papel()] || papel())}).</p>
+    <div style="display:flex;gap:8px"><a class="btn out" style="flex:1;justify-content:center" href="${esc(LISTA_MESTRA_URL)}">Voltar à Lista Mestra</a><button class="btn" style="flex:1;justify-content:center" id="saSair">Trocar de usuário</button></div>`;
+  $('#saSair').onclick = () => S.F.signOut(S.F.auth);
+}
 function telaEspera(msg) { $('#login').hidden = false; $('#app').hidden = true; $('#loginBox').innerHTML = `<p class="mut" style="text-align:center">${esc(msg)}</p>`; }
 function aplicarMarca() {
   const m = S.marca || {};
@@ -502,6 +537,7 @@ async function iniciar() {
       const p = await S.F.getDoc(D('usuarios', u.uid));
       if (!p.exists() || p.data().active !== true) { S.msgLogin = 'Usuário inativo. Procure o Administrador.'; await S.F.signOut(S.F.auth); return; }
       S.user = u; S.perfil = { uid: u.uid, ...p.data() };
+      if (!podeGerir()) { telaSemAcesso(); return; }
       telaEspera('Carregando o arquivo…');
       ouvir();
     } catch (e) { telaLogin(erroMsg(e)); }
@@ -528,6 +564,7 @@ function ouvir() {
   on('eu', D('usuarios', S.perfil.uid), s => {
     if (!s.exists() || s.data().active !== true) { S.msgLogin = 'Seu usuário foi desativado. Procure o Administrador.'; F.signOut(F.auth); return; }
     S.perfil = { uid: S.perfil.uid, ...s.data() };
+    if (!podeGerir()) { parar(); telaSemAcesso(); }
   });
 }
 let _rt = null;
@@ -837,13 +874,14 @@ function statusAuto() {
   const d = $('#autoDot'), t = $('#autoTxt'); if (!d) return;
   const on = S.config.auto !== false && podeGerir();
   d.className = 'dot' + (S.executando || S.verificando ? ' run' : on ? '' : ' off');
-  t.textContent = S.executando ? 'Transferindo…' : S.verificando ? 'Verificando sistemas…' : on ? 'Transferência automática ativa' : (podeGerir() ? 'Transferência automática desligada' : 'Somente consulta');
+  t.textContent = S.executando ? 'Transferindo…' : S.verificando ? 'Verificando sistemas…' : on ? 'Transferência automática ativa' : 'Transferência automática desligada';
   $('#lastRun').textContent = S.ultimaVerif ? 'Última verificação: ' + fDH(S.ultimaVerif) : '—';
 }
 function render() {
   if (!S.iniciado) return;
   const c = contagens();
-  $('#nav').innerHTML = NAV.map(n => `<button class="${S.view === n.id ? 'on' : ''}" data-nav="${n.id}">${svg(n.ico)}<span>${n.nome}</span>${n.id === 'fila' && c.venc ? `<span class="cnt">${c.venc}</span>` : n.id === 'acervo' ? `<span class="cnt n">${c.acervo}</span>` : ''}</button>`).join('');
+  $('#nav').innerHTML = NAV.map(n => `<button class="${S.view === n.id ? 'on' : ''}" data-nav="${n.id}" title="${esc(n.nome)}">${svg(n.ico)}<span>${n.nome}</span>${n.id === 'fila' && c.venc ? `<span class="cnt">${c.venc}</span>` : n.id === 'acervo' ? `<span class="cnt n">${c.acervo}</span>` : ''}</button>`).join('')
+    + `<div class="sec">Sistemas</div><a class="lnk" href="${esc(LISTA_MESTRA_URL)}" title="Voltar para a Lista Mestra">${svg('doc')}<span>Lista Mestra</span></a>`;
   const nv = NAV.find(n => n.id === S.view); $('#pgTitle').textContent = nv.nome; $('#pgSub').textContent = nv.sub;
   statusAuto();
   const acts = [];
@@ -1026,7 +1064,7 @@ function vCfg() {
   <div class="panel"><div class="ph"><h3>Segurança e regras</h3></div><div class="mbd" style="font-size:.84rem;color:var(--tx2)">
     <p style="margin-top:0">• O registro só sai do sistema de origem <b>depois</b> de gravado e conferido no Arquivo Morto (assinatura SHA-256 do conteúdo).</p>
     <p>• No sistema de origem fica uma marca de "transferido", para que um computador com a tela aberta há muito tempo não traga o registro de volta.</p>
-    <p>• <b>Usuários</b> consultam e imprimem. <b>Masters</b> também conectam sistemas, transferem e arquivam manualmente. <b>Administradores</b> também restauram à origem e eliminam (com termo e justificativa).</p>
+    <p>• Acesso restrito: <b>Masters</b> consultam, conectam sistemas, transferem e arquivam manualmente. <b>Administradores</b> também restauram à origem e eliminam (com termo e justificativa). Usuários comuns não acessam o Arquivo Morto.</p>
     <p style="margin-bottom:0">• Os acessos são os mesmos da Lista Mestra (<i>Usuários e Acessos</i>).</p></div></div>`;
 }
 
@@ -1335,6 +1373,11 @@ document.addEventListener('change', async e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#mb')) fechar(); });
 $('#menuBtn').onclick = () => document.body.classList.toggle('menu');
+try { if (localStorage.getItem('am:menu') === 'recolhido') document.body.classList.add('col'); } catch (e) {}
+$('#midTg').onclick = () => {
+  if (matchMedia('(max-width:820px)').matches) { document.body.classList.toggle('menu'); return; }
+  const c = document.body.classList.toggle('col'); try { localStorage.setItem('am:menu', c ? 'recolhido' : 'aberto'); } catch (e) {}
+};
 $('#darkBtn').onclick = () => { const d = document.body.classList.toggle('dark'); try { localStorage.setItem('am:dark', d ? '1' : '0'); } catch (e) {} };
 $('#logoutBtn').onclick = async () => { parar(); try { await S.F.signOut(S.F.auth); } catch (e) {} };
 // mesmo service worker da Lista Mestra (escopo /listamestra/): funciona offline e permite instalar como app
