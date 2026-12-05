@@ -1,0 +1,42 @@
+rules_version = '2';
+// Regras de segurança da Lista Mestra (projetos Firebase: partner-listamestra e partner-listamestra-essencis)
+// - Login pelo Firebase Authentication (usuário → e-mail interno em /logins) + cadastro ativo em /usuarios
+// - Dados do SGQ só para usuários ativos; usuários e matriz de acesso só para quem gerencia usuários
+// - /publico/marca (nome da empresa e logomarcas) é lido antes do login, para montar a tela de entrada
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function docU() { return /databases/$(database)/documents/usuarios/$(request.auth.uid); }
+    function staff() { return request.auth != null && exists(docU()) && get(docU()).data.active == true; }
+    function staffW() { return request.auth != null && existsAfter(docU()) && getAfter(docU()).data.active == true; }
+    function perfil() { return get(docU()).data.role; }
+    function matriz() { return get(/databases/$(database)/documents/sistema/matriz).data; }
+    function masterGerencia() {
+      let rp = matriz().get('rolePerms', null);
+      return rp != null && rp.get('master', {}).get('manageUsers', false) == true;
+    }
+    function gerenciaUsuarios() { return staff() && (perfil() == 'admin' || (perfil() == 'master' && masterGerencia())); }
+    function iniciado() { return exists(/databases/$(database)/documents/sistema/init); }
+    function bootstrap() { return request.auth != null && !iniciado() && existsAfter(/databases/$(database)/documents/sistema/init); }
+
+    match /sistema/init { allow get: if true; allow create: if request.auth != null && !iniciado() && getAfter(docU()).data.role == 'admin'; }
+    match /sistema/matriz { allow get: if staff(); allow write: if gerenciaUsuarios() || bootstrap(); }
+    match /sistema/estado { allow get: if staff(); allow write: if staffW(); }
+    match /publico/marca {
+      allow get: if true;
+      allow write: if staffW() && request.resource.data.keys().hasOnly(['company', 'logoAdmin', 'logoUser']);
+    }
+
+    match /usuarios/{uid} {
+      allow get: if staff() || (request.auth != null && request.auth.uid == uid);
+      allow list: if staff();
+      allow create: if gerenciaUsuarios() || (bootstrap() && request.auth.uid == uid && request.resource.data.role == 'admin');
+      allow update: if gerenciaUsuarios() || (request.auth != null && request.auth.uid == uid && resource.data.active == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ultimoAcesso']));
+    }
+    // usuário (login) → e-mail interno da conta; lido antes de entrar
+    match /logins/{login} { allow get: if true; allow create, update: if gerenciaUsuarios() || bootstrap(); allow delete: if gerenciaUsuarios(); }
+
+    match /documentos/{id} { allow read: if staff(); allow write: if staffW(); }
+    match /registros/{id} { allow read: if staff(); allow write: if staffW(); }
+  }
+}

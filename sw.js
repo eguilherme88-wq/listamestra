@@ -2,7 +2,7 @@
    Isolamento: escopo /listamestra/, caches com prefixo próprio e nenhuma
    interferência em caches ou requisições de outros apps do mesmo domínio. */
 const APP_PREFIX = 'listamestra-';
-const CACHE_VERSION = 'v13';
+const CACHE_VERSION = 'v14';
 const CACHE_NAME = APP_PREFIX + CACHE_VERSION;
 const SCOPE = self.registration.scope; // ex.: https://eguilherme88-wq.github.io/listamestra/
 
@@ -10,6 +10,8 @@ const PRECACHE = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './essencis/',
+  './essencis/manifest.webmanifest',
   './infografico-registro.html',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -44,16 +46,18 @@ self.addEventListener('fetch', (event) => {
   // Só atende requisições dentro do próprio escopo
   if (!req.url.startsWith(SCOPE)) return;
 
-  // Páginas: rede primeiro (sempre pega a versão nova), cache como reserva offline
-  if (req.mode === 'navigate') {
+  // Páginas (e o index.html que a pasta de cada empresa, ex.: /essencis/, busca): rede primeiro,
+  // cache como reserva offline. Cada endereço fica guardado com a própria chave.
+  const url = new URL(req.url);
+  if (req.mode === 'navigate' || /\/(index\.html)?$/.test(url.pathname)) {
+    const chave = url.origin + url.pathname.replace(/\/$/, '/index.html');
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-store' })
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put('./index.html', copy));
+          if (res && res.ok) { const copy = res.clone(); caches.open(CACHE_NAME).then((c) => c.put(chave, copy)); }
           return res;
         })
-        .catch(() => caches.match('./index.html', { cacheName: CACHE_NAME }))
+        .catch(async () => (await caches.match(chave, { cacheName: CACHE_NAME })) || caches.match('./index.html', { cacheName: CACHE_NAME }))
     );
     return;
   }

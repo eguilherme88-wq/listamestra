@@ -14,6 +14,24 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+    <script>
+    /* ===================== Empresas (cada uma com o próprio projeto Firebase) =====================
+       Endereço principal (/listamestra/) = Partner (projeto partner-listamestra).
+       /listamestra/essencis/ = Catarinense Engenharia Ambiental (projeto partner-listamestra-essencis).
+       A pasta de cada empresa só tem um index.html pequeno que carrega este mesmo arquivo. */
+    const EMPRESAS = {
+        essencis: { nome: 'Essencis', empresa: 'Catarinense Engenharia Ambiental S/A', fb: { apiKey: 'AIzaSyDDEPVSsg7rYxTTMk6ja4u-XLzX70EJ57c', authDomain: 'partner-listamestra-essencis.firebaseapp.com', projectId: 'partner-listamestra-essencis',
+            storageBucket: 'partner-listamestra-essencis.firebasestorage.app', messagingSenderId: '458156565208', appId: '1:458156565208:web:0909aacc49b7ba30beadad' } }
+    };
+    const FB_PADRAO = { apiKey: 'AIzaSyBoTKNj_koMwRXr2lAlreiyhxYEEv0YRz8', authDomain: 'partner-listamestra.firebaseapp.com', projectId: 'partner-listamestra',
+        storageBucket: 'partner-listamestra.firebasestorage.app', messagingSenderId: '1035168147616', appId: '1:1035168147616:web:d76a2fb6b103fa884ac1c5' };
+    const EMPRESA_ID = (location.pathname.match(/\/([a-z0-9-]+)\/(?:index\.html)?$/) || [])[1];
+    const EMPRESA_APP = (EMPRESA_ID && EMPRESAS[EMPRESA_ID]) ? { id: EMPRESA_ID, ...EMPRESAS[EMPRESA_ID] } : { id: '' };
+    // dados guardados no aparelho (preferências, cópia local) separados por empresa
+    if (EMPRESA_APP.id) (() => { const pre = EMPRESA_APP.id + ':'; for (const m of ['getItem', 'setItem', 'removeItem']) { const o = Storage.prototype[m]; Storage.prototype[m] = function (k, ...r) { return o.call(this, pre + k, ...r); }; } })();
+    // manifesto próprio da empresa: instala como app separado
+    if (EMPRESA_APP.id) { const l = document.querySelector('link[rel="manifest"]'); if (l) l.setAttribute('href', EMPRESA_APP.id + '/manifest.webmanifest'); document.title = 'Lista Mestra · ' + EMPRESA_APP.nome; }
+    </script>
     <style>
         /* ==========================================================================
            1. VARIÁVEIS DE TEMA (CLARO / ESCURO) & TOKENS CORPORATIVOS
@@ -1561,7 +1579,7 @@
 
             <div class="sidebar-footer">
                 <div class="sidebar-footer-text">
-                    <strong>ISO 9001:2015</strong> • Armazenamento Local<br><span style="font-size:.7rem;">© <span class="copyrightYear">2026</span> Partner Sistemas Modulares.<br>Todos os direitos reservados.</span>
+                    <strong>ISO 9001:2015</strong> • <span id="sidebarStorage">Armazenamento Local</span><br><span style="font-size:.7rem;">© <span class="copyrightYear">2026</span> Partner Sistemas Modulares.<br>Todos os direitos reservados.</span>
                 </div>
             </div>
         </aside>
@@ -2163,7 +2181,7 @@
             </main>
 
             <footer class="app-footer">
-                <div><span id="footerCopyright">© 2026 Partner Sistemas Modulares. Todos os direitos reservados.</span> &nbsp;•&nbsp; Dados salvos automaticamente no navegador (<code>localStorage</code>).</div>
+                <div><span id="footerCopyright">© 2026 Partner Sistemas Modulares. Todos os direitos reservados.</span> &nbsp;•&nbsp; <span id="footerStorage">Dados salvos automaticamente no navegador (<code>localStorage</code>).</span></div>
                 <div id="footerCompanyText">SGQ • ISO 9001:2015</div>
             </footer>
         </div>
@@ -2538,7 +2556,7 @@
             </div>
             <h2 id="lockHeading" style="font-size: 1.25rem; font-weight: 800; margin-bottom: 0.4rem;">Sessão Encerrada</h2>
             <p id="lockMessage" style="font-size: 0.86rem; color: #475569; margin-bottom: 1.35rem;">
-                Você saiu do sistema. Seus dados permanecem salvos neste navegador.
+                <span id="lockSavedText">Você saiu do sistema. Seus dados permanecem salvos neste navegador.</span>
             </p>
             <button type="button" class="btn btn-primary" style="width: 100%; padding: 0.65rem 1rem;" onclick="unlockSession()">
                 Entrar novamente
@@ -2733,6 +2751,7 @@
             if (typeof db !== 'undefined' && db.rolePerms && db.rolePerms[role] && typeof db.rolePerms[role][key] === 'boolean') return db.rolePerms[role][key];
             return !!(DEFAULT_ROLE_PERMS[role] && DEFAULT_ROLE_PERMS[role][key]);
         }
+        async function verifyUserPassword(pass){ return !!(currentUser && hashPass(pass) === currentUser.pass); }
         function hashPass(s){ let h1=5381,h2=52711; const v=String(s)+'sgq-iso9001'; for(let i=0;i<v.length;i++){ const c=v.charCodeAt(i); h1=((h1*33)^c)>>>0; h2=((h2*31)+c)>>>0; } return 'sgq$'+h1.toString(36)+'$'+h2.toString(36); }
         function defaultUsers(){ return [
             { id:'u-admin', login:'admin', name:'Administrador do SGQ (perfil completo)', role:'admin', pass:hashPass('Admin@123'), active:true },
@@ -2860,6 +2879,7 @@
                     db.records = Array.isArray(parsed.records) ? parsed.records : [];
                     db.users = Array.isArray(parsed.users) && parsed.users.length ? parsed.users : defaultUsers();
                     db.rolePerms = (parsed.rolePerms && typeof parsed.rolePerms === 'object') ? parsed.rolePerms : null;
+                    Object.values(CATALOGS).forEach(c => { if (Array.isArray(parsed[c.key])) db[c.key] = parsed[c.key]; });
                 } else {
                     cloneSampleIntoDB();
                     saveDB();
@@ -3724,11 +3744,11 @@
             openModal('apprModal');
             setTimeout(() => document.getElementById('apprPass').focus(), 60);
         }
-        function decideApproval(id, approve) {
+        async function decideApproval(id, approve) {
             const d = db.departments.find(x => x.id === id); if (!d || !isApproverOf(d)) return;
             const pass = document.getElementById('apprPass').value;
             const comment = document.getElementById('apprComment').value.trim();
-            if (!pass || hashPass(pass) !== currentUser.pass) { toast('Senha incorreta. A assinatura não foi registrada.', 'error'); return; }
+            if (!pass || !(await verifyUserPassword(pass))) { toast('Senha incorreta. A assinatura não foi registrada.', 'error'); return; }
             if (!approve && !comment) { toast('Informe o motivo da reprovação no comentário.', 'warning'); document.getElementById('apprComment').focus(); return; }
             const now = new Date().toISOString();
             const fp = deptFingerprint(d);
@@ -4679,6 +4699,368 @@
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
         }
+    </script>
+
+    <!-- ===== NUVEM (Firebase): dados compartilhados entre aparelhos ===== -->
+    <script>
+    /* Quando aberto pelo endereço publicado (https://eguilherme88-wq.github.io/listamestra/), a Lista Mestra
+       guarda tudo no Firestore do projeto da empresa (ver EMPRESAS no início do arquivo) e o login é feito
+       pelo Firebase Authentication. O arquivo .html baixado e aberto no computador continua no modo local.
+       Use ?local no endereço para forçar o modo local e ?nuvem para testar a nuvem em localhost. */
+    const NUVEM = /^https?:$/.test(location.protocol)
+        && (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || new URLSearchParams(location.search).has('nuvem'))
+        && !new URLSearchParams(location.search).has('local');
+    const FB_CFG = EMPRESA_APP.fb || FB_PADRAO;
+    const FBV = '10.13.2';
+    const EMAIL_DOM = 'login.partnerlistamestra.app';
+    const nv = { F: null, init: undefined, user: null, perfil: null, raw: null, carregado: false, unsubs: [], ultimo: null, migrar: null };
+
+    if (NUVEM) (function () {
+        'use strict';
+        const LOCAL = { saveDB: window.saveDB };
+        const normLogin = l => String(l || '').trim().toLowerCase();
+        const loginValido = l => /^[a-z0-9][a-z0-9._-]{1,39}$/.test(l);
+        const emailDe = (login, n) => 'u' + normLogin(login).replace(/[^a-z0-9_-]/g, '-') + (n ? '.' + n : '') + '@' + EMAIL_DOM;
+        const idDoc = id => String(id).replace(/\//g, '_');
+        const CHAVES_FORA = ['documents', 'records', 'users', 'rolePerms'];
+        const LOGOS = ['logoAdmin', 'logoUser'];
+
+        async function fb() {
+            if (nv.F) return nv.F;
+            const base = 'https://www.gstatic.com/firebasejs/' + FBV + '/';
+            const [A, AU, FS] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
+            const app = A.getApps().find(a => a.name === 'listamestra') || A.initializeApp(FB_CFG, 'listamestra');
+            let fs; try { fs = FS.initializeFirestore(app, { localCache: FS.persistentLocalCache({ tabManager: FS.persistentMultipleTabManager() }) }); } catch (e) { fs = FS.getFirestore(app); }
+            nv.F = { ...A, ...AU, ...FS, app, auth: AU.getAuth(app), fs };
+            if (window.LM_EMULADOR) { AU.connectAuthEmulator(nv.F.auth, 'http://127.0.0.1:9099', { disableWarnings: true }); FS.connectFirestoreEmulator(fs, '127.0.0.1', 8080); } // só para testes automatizados
+            return nv.F;
+        }
+        const fD = (...p) => nv.F.doc(nv.F.fs, ...p);
+        const fC = (...p) => nv.F.collection(nv.F.fs, ...p);
+        function msgErro(e) {
+            const c = (e && e.code) || '';
+            if (/permission-denied/.test(c)) return 'Acesso negado pelo servidor.';
+            if (/unavailable|network/.test(c)) return 'Sem conexão com o servidor. Verifique a internet.';
+            if (/wrong-password|invalid-credential|invalid-login|user-not-found/.test(c)) return 'Usuário ou senha incorretos.';
+            if (/too-many-requests/.test(c)) return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
+            if (/weak-password/.test(c)) return 'Senha fraca: use ao menos 6 caracteres.';
+            if (/requires-recent-login/.test(c)) return 'Por segurança, saia e entre de novo antes de trocar a própria senha.';
+            return (e && e.message) || String(e);
+        }
+
+        /* ---------- Tela de entrada (status, login e primeiro acesso) ---------- */
+        function painel() {
+            let el = document.getElementById('lmCloud');
+            if (!el) {
+                const card = document.querySelector('#loginScreen .login-card');
+                el = document.createElement('div'); el.id = 'lmCloud';
+                card.insertBefore(el, formLogin());
+            }
+            return el;
+        }
+        const formLogin = () => document.querySelector('#loginScreen form[onsubmit^="doLogin"]');
+        function modoTela(modo, html) {
+            const form = formLogin();
+            if (form) form.style.display = modo === 'login' ? 'flex' : 'none';
+            const p = painel(); p.innerHTML = html || ''; p.style.display = html ? '' : 'none';
+            document.getElementById('loginScreen').classList.add('open');
+        }
+        function telaEspera(msg) {
+            modoTela('espera', '<p style="text-align:center;color:var(--text-muted,#64748b);padding:1rem 0;">' + esc(msg) + '</p>');
+        }
+        function localSalvo() {
+            try { const d = JSON.parse(localStorage.getItem(STORAGE_KEY)); return d && Array.isArray(d.documents) ? d : null; } catch (e) { return null; }
+        }
+        function telaSetup() {
+            const loc = localSalvo();
+            const n = loc ? (loc.documents || []).length + ' documentos e ' + (loc.records || []).length + ' registros' : '';
+            const emp = (loc && loc.settings && loc.settings.company && loc.settings.company !== SAMPLE_DATA.settings.company) ? loc.settings.company : (EMPRESA_APP.empresa || '');
+            modoTela('setup', '<form id="lmSetup" onsubmit="lmSetupNuvem(event)" style="display:flex;flex-direction:column;gap:.7rem;text-align:left;">' +
+                '<p style="font-size:.85rem;margin:0;"><b>Primeiro acesso.</b> Crie o <b>Administrador</b> do sistema. Depois ele cadastra os demais usuários em <i>Usuários e Acessos</i>.</p>' +
+                '<div class="form-group"><label>Empresa *</label><input class="form-control" name="empresa" required value="' + esc(emp) + '"></div>' +
+                '<div class="form-group"><label>Usuário (login) *</label><input class="form-control" name="login" required placeholder="ex.: joao.silva" autocomplete="username"></div>' +
+                '<div class="form-group"><label>Nome completo *</label><input class="form-control" name="nome" required></div>' +
+                '<div class="form-group"><label>Senha * (mínimo 6 caracteres)</label><input class="form-control" type="password" name="senha" required minlength="6" autocomplete="new-password"></div>' +
+                '<div class="form-group"><label>Confirme a senha *</label><input class="form-control" type="password" name="senha2" required minlength="6" autocomplete="new-password"></div>' +
+                (loc ? '<label style="display:flex;gap:.5rem;align-items:flex-start;font-size:.82rem;"><input type="checkbox" name="migrar" checked style="margin-top:.2rem;"> Enviar para o servidor os dados já salvos neste navegador (' + n + ')</label>' : '') +
+                '<div class="login-error" id="lmSetupErr"></div>' +
+                '<button type="submit" class="btn btn-primary" style="padding:.7rem;">Criar administrador e entrar</button></form>');
+        }
+        function telaLogin(msg) {
+            modoTela('login', '');
+            showLoginOriginal(msg);
+        }
+
+        /* ---------- Início ---------- */
+        async function iniciarNuvem() {
+            const demo = document.querySelector('#loginScreen .login-demo'); if (demo) demo.style.display = 'none';
+            const fs = document.getElementById('footerStorage'); if (fs) fs.textContent = 'Dados salvos na nuvem (Firebase) e compartilhados entre os aparelhos.';
+            const sb = document.getElementById('sidebarStorage'); if (sb) sb.textContent = 'Nuvem';
+            const lk = document.getElementById('lockSavedText'); if (lk) lk.textContent = 'Você saiu do sistema. Seus dados permanecem salvos no servidor.';
+            telaEspera('Conectando ao servidor…');
+            try { await fb(); } catch (e) { telaEspera('Não foi possível carregar o servidor. Verifique a internet e recarregue a página.'); return; }
+            const F = nv.F;
+            try { const s = await F.getDoc(fD('sistema', 'init')); nv.init = s.exists(); } catch (e) { nv.init = null; }
+            try { const m = await F.getDoc(fD('publico', 'marca')); if (m.exists()) { nv.marca = m.data(); aplicarMarca(nv.marca); } } catch (e) {}
+            F.onAuthStateChanged(F.auth, async u => {
+                nv.user = u;
+                if (nv.criando) return; // primeiro acesso: o cadastro do administrador ainda está sendo gravado
+                if (!u) {
+                    parar(); nv.perfil = null; currentUser = null;
+                    window.loadDB(); if (nv.marca) aplicarMarca(nv.marca); renderAll(); applySettingsToDOM();
+                    const m = nv.msgLogin; nv.msgLogin = null;
+                    if (nv.init === false) telaSetup(); else telaLogin(m); return;
+                }
+                if (nv.perfil && nv.perfil.uid === u.uid) return;
+                parar();
+                try {
+                    const p = await F.getDoc(fD('usuarios', u.uid));
+                    if (!p.exists() || p.data().active !== true) { nv.msgLogin = 'Usuário inativo. Procure o Administrador.'; await F.signOut(F.auth); return; }
+                    nv.perfil = { uid: u.uid, ...p.data() };
+                    telaEspera('Carregando os dados…');
+                    iniciarDados();
+                } catch (e) { telaLogin(msgErro(e)); }
+            });
+        }
+        function aplicarMarca(m) {
+            if (!m) return;
+            if (m.company) db.settings.company = m.company;
+            LOGOS.forEach(k => { if (k in m) db.settings[k] = m[k] || ''; });
+            const lc = document.getElementById('loginCompany'); if (lc && m.company) lc.textContent = m.company;
+            if (typeof updateLoginLogo === 'function') updateLoginLogo();
+        }
+        function parar() { (nv.unsubs || []).forEach(f => { try { f(); } catch (e) {} }); nv.unsubs = []; nv.raw = null; nv.carregado = false; nv.ultimo = null; }
+        function iniciarDados() {
+            const F = nv.F; parar();
+            nv.raw = { estado: undefined, matriz: undefined, marca: undefined, documentos: new Map(), registros: new Map(), usuarios: new Map(), prontos: new Set() };
+            const R = nv.raw, pronto = k => { R.prontos.add(k); agendar(); };
+            const on = (k, ref, fn) => nv.unsubs.push(F.onSnapshot(ref, s => { if (nv.raw !== R) return; fn(s); pronto(k); }, err => { console.warn('[nuvem]', k, err); toast('Servidor: ' + msgErro(err), 'error'); pronto(k); }));
+            on('estado', fD('sistema', 'estado'), s => { R.estado = s.exists() ? JSON.parse(s.data().json || '{}') : null; });
+            on('matriz', fD('sistema', 'matriz'), s => { R.matriz = s.exists() ? (s.data().rolePerms || null) : null; });
+            on('marca', fD('publico', 'marca'), s => { R.marca = s.exists() ? s.data() : null; });
+            for (const c of ['documentos', 'registros'])
+                on(c, fC(c), q => q.docChanges().forEach(ch => { if (ch.type === 'removed') R[c].delete(ch.doc.id); else { try { R[c].set(ch.doc.id, JSON.parse(ch.doc.data().json || '{}')); } catch (e) {} } }));
+            on('usuarios', fC('usuarios'), q => q.docChanges().forEach(ch => { if (ch.type === 'removed') R.usuarios.delete(ch.doc.id); else R.usuarios.set(ch.doc.id, { ...ch.doc.data(), uid: ch.doc.id }); }));
+        }
+        let _t = null; function agendar() { clearTimeout(_t); _t = setTimeout(reconstruir, 40); }
+        const FONTES = ['estado', 'matriz', 'marca', 'documentos', 'registros', 'usuarios'];
+        function reconstruir() {
+            const R = nv.raw; if (!R || !FONTES.every(k => R.prontos.has(k)) || !nv.perfil) return;
+            const bruto = R.usuarios.get(nv.perfil.uid);
+            if (!bruto) return; // aguarda o próprio cadastro chegar do servidor
+            if (bruto.active !== true) { nv.msgLogin = 'Seu usuário foi desativado ou teve a senha trocada. Entre de novo.'; nv.F.signOut(nv.F.auth); return; }
+            const primeira = !nv.carregado;
+            if (R.marca) nv.marca = R.marca;
+            const est = R.estado || {};
+            const novo = { settings: { ...SAMPLE_DATA.settings, ...(est.settings || {}) }, departments: [], responsibles: [], documents: [], records: [], users: [], rolePerms: R.matriz || null };
+            Object.keys(est).forEach(k => { if (k !== 'settings' && !CHAVES_FORA.includes(k)) novo[k] = est[k]; });
+            ['departments', 'responsibles'].forEach(k => { if (!Array.isArray(novo[k])) novo[k] = []; });
+            if (R.marca) { if (R.marca.company) novo.settings.company = R.marca.company; LOGOS.forEach(k => { if (k in R.marca) novo.settings[k] = R.marca[k] || ''; }); }
+            novo.documents = [...R.documentos.values()].sort((a, b) => String(a.code || '').localeCompare(String(b.code || ''), 'pt-BR'));
+            novo.records = [...R.registros.values()].sort((a, b) => String(a.code || '').localeCompare(String(b.code || ''), 'pt-BR'));
+            novo.users = [...R.usuarios.values()].filter(u => !u.substituidoPor && !u.excluido)
+                .map(u => ({ id: u.pid || u.uid, uid: u.uid, login: u.login, name: u.name, role: u.role, active: u.active === true, respName: u.respName || '' }))
+                .sort((a, b) => String(a.login).localeCompare(String(b.login)));
+            Object.keys(db).forEach(k => delete db[k]); Object.assign(db, novo);
+            nv.carregado = true;
+            nv.ultimo = docsDe(db);
+            const me = db.users.find(u => u.uid === nv.perfil.uid);
+            currentUser = me || null;
+            if (primeira && nv.migrar) { const m = nv.migrar; nv.migrar = null; enviarDadosLocais(m); }
+            applySettingsToDOM();
+            renderAll();
+            if (primeira) {
+                populateStatusOrTypeFilter();
+                modoTela('login', '');
+                document.getElementById('loginScreen').classList.remove('open');
+                toast('Bem-vindo(a), ' + currentUser.name + ' (' + ROLE_LABEL[currentUser.role] + ').', 'success');
+                nv.F.updateDoc(fD('usuarios', currentUser.uid), { ultimoAcesso: Date.now() }).catch(() => {});
+            }
+        }
+        function enviarDadosLocais(loc) {
+            ['departments', 'responsibles', 'documents', 'records'].forEach(k => { if (Array.isArray(loc[k])) db[k] = loc[k]; });
+            Object.values(CATALOGS).forEach(c => { if (Array.isArray(loc[c.key])) db[c.key] = loc[c.key]; });
+            const s = loc.settings || {};
+            ['standard', 'alertDays'].forEach(k => { if (s[k] !== undefined) db.settings[k] = s[k]; });
+            LOGOS.forEach(k => { if (validLogo(s[k])) db.settings[k] = s[k]; });
+            if (validLogo(s.logo)) LOGOS.forEach(k => { if (!db.settings[k]) db.settings[k] = s.logo; });
+            if (loc.rolePerms && typeof loc.rolePerms === 'object') db.rolePerms = loc.rolePerms;
+            window.saveDB();
+            toast('Dados deste navegador enviados para o servidor.', 'success');
+        }
+
+        /* ---------- Gravação: compara com o último estado e grava só o que mudou ---------- */
+        function docsDe(d) {
+            const out = {}, put = (p, data) => { out[p] = { data, k: JSON.stringify(data) }; };
+            const est = {};
+            Object.keys(d).forEach(k => { if (!CHAVES_FORA.includes(k)) est[k] = d[k]; });
+            est.settings = { ...(d.settings || {}) }; LOGOS.forEach(k => delete est.settings[k]); delete est.settings.logo;
+            put('sistema/estado', { json: JSON.stringify(est) });
+            const marca = { company: (d.settings && d.settings.company) || '' }; LOGOS.forEach(k => { marca[k] = validLogo(d.settings && d.settings[k]); });
+            put('publico/marca', marca);
+            if (hasPerm('manageUsers')) put('sistema/matriz', { rolePerms: d.rolePerms || null });
+            (d.documents || []).forEach(x => put('documentos/' + idDoc(x.id), { json: JSON.stringify(x) }));
+            (d.records || []).forEach(x => put('registros/' + idDoc(x.id), { json: JSON.stringify(x) }));
+            return out;
+        }
+        let _fila = Promise.resolve();
+        window.saveDB = function () {
+            if (!nv.carregado || !currentUser) return _fila;
+            const novo = docsDe(db), ant = nv.ultimo || {}, ops = [];
+            for (const p in novo) if (!ant[p] || ant[p].k !== novo[p].k) ops.push(['set', p, novo[p].data]);
+            for (const p in ant) if (!novo[p] && /^(documentos|registros)\//.test(p)) ops.push(['del', p]);
+            nv.ultimo = novo; if (!ops.length) return _fila;
+            const F = nv.F;
+            _fila = _fila.then(async () => {
+                for (let i = 0; i < ops.length; i += 400) {
+                    const b = F.writeBatch(F.fs);
+                    ops.slice(i, i + 400).forEach(([t, p, data]) => { const ref = F.doc(F.fs, p); if (t === 'del') b.delete(ref); else b.set(ref, data); });
+                    await b.commit();
+                }
+            }).catch(e => { console.error(e); toast('Não foi possível salvar no servidor: ' + msgErro(e), 'error'); });
+            return _fila;
+        };
+
+        /* ---------- Login, saída e senha ---------- */
+        const showLoginOriginal = window.showLogin;
+        window.showLogin = function (msg) { if (nv.init === false) telaSetup(); else telaLogin(msg); };
+        window.loadDB = function () { cloneSampleIntoDB(); db.departments = []; db.responsibles = []; db.documents = []; db.records = []; db.users = []; };
+        window.restoreSession = function () { return false; };
+        window.doLogin = async function (e) {
+            e.preventDefault();
+            const F = nv.F; if (!F) return;
+            const login = normLogin(document.getElementById('loginUser').value), pass = document.getElementById('loginPass').value;
+            const fl = formLogin(), btn = fl && fl.querySelector('button[type=submit]');
+            const fim = m => { if (btn) { btn.disabled = false; btn.textContent = 'Entrar'; } document.getElementById('loginPass').value = ''; if (m) showLoginOriginal(m); };
+            if (!login) return fim('Informe o usuário.');
+            if (btn) { btn.disabled = true; btn.textContent = 'Entrando…'; }
+            try {
+                const lg = loginValido(login) ? await F.getDoc(fD('logins', login)) : null;
+                if (!lg || !lg.exists()) return fim('Usuário ou senha incorretos.');
+                await F.signInWithEmailAndPassword(F.auth, lg.data().email, pass);
+                fim();
+            } catch (err) { fim(msgErro(err)); }
+        };
+        window.doLogout = async function () {
+            currentUser = null; nv.perfil = null; parar();
+            try { await nv.F.signOut(nv.F.auth); } catch (e) {}
+            switchPage('master'); toast('Sessão encerrada.', 'info');
+        };
+        window.verifyUserPassword = async function (pass) {
+            const F = nv.F, u = F && F.auth.currentUser; if (!u) return false;
+            try { await F.reauthenticateWithCredential(u, F.EmailAuthProvider.credential(u.email, pass)); return true; } catch (e) { return false; }
+        };
+        const lockOriginal = window.lockSession;
+        window.lockSession = function () { lockOriginal(); document.getElementById('lockMessage').textContent = 'Sessão bloqueada em ' + db.settings.company + '. Seus dados continuam salvos com segurança no servidor.'; };
+
+        /* ---------- Primeiro acesso: cria o Administrador ---------- */
+        window.lmSetupNuvem = async function (e) {
+            e.preventDefault();
+            const F = nv.F, f = e.target, fd = new FormData(f), g = k => String(fd.get(k) || '').trim();
+            const err = m => { const el = document.getElementById('lmSetupErr'); el.textContent = m; el.classList.add('show'); };
+            const login = normLogin(g('login')), nome = g('nome'), empresa = g('empresa'), sen = String(fd.get('senha') || '');
+            if (!loginValido(login)) return err('Usuário: use de 2 a 40 letras minúsculas, números, ponto, hífen ou sublinhado, sem espaços.');
+            if (!nome || !empresa) return err('Informe empresa e nome.');
+            if (sen.length < 6) return err('A senha precisa ter ao menos 6 caracteres.');
+            if (sen !== fd.get('senha2')) return err('As senhas não conferem.');
+            const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'Criando…';
+            try {
+                const ini = await F.getDoc(fD('sistema', 'init'));
+                if (ini.exists()) { nv.init = true; telaLogin('O sistema já foi configurado. Entre com seu usuário.'); return; }
+                const em = emailDe(login); let cred; nv.criando = true;
+                try { cred = await F.createUserWithEmailAndPassword(F.auth, em, sen); }
+                catch (x) { if (x.code === 'auth/email-already-in-use') cred = await F.signInWithEmailAndPassword(F.auth, em, sen); else throw x; }
+                const uid = cred.user.uid;
+                const b = F.writeBatch(F.fs);
+                b.set(fD('usuarios', uid), { login, name: nome, role: 'admin', active: true, respName: '', pid: uid, criadoEm: Date.now() });
+                b.set(fD('logins', login), { email: em, uid });
+                b.set(fD('sistema', 'init'), { em: Date.now(), por: uid });
+                b.set(fD('sistema', 'matriz'), { rolePerms: null });
+                b.set(fD('sistema', 'estado'), { json: JSON.stringify({ settings: { ...SAMPLE_DATA.settings, company: empresa }, departments: [], responsibles: [] }) });
+                b.set(fD('publico', 'marca'), { company: empresa, logoAdmin: '', logoUser: '' });
+                await b.commit();
+                nv.init = true;
+                const loc = fd.get('migrar') ? localSalvo() : null;
+                nv.migrar = loc;
+                nv.perfil = { uid, login, name: nome, role: 'admin', active: true };
+                telaEspera('Carregando os dados…');
+                iniciarDados();
+                nv.criando = false;
+            } catch (x) { nv.criando = false; btn.disabled = false; btn.textContent = 'Criar administrador e entrar'; err(msgErro(x)); }
+        };
+
+        /* ---------- Usuários e acessos (contas do Firebase Authentication) ---------- */
+        // cria a conta de login sem desconectar quem está logado (app secundário)
+        async function criarConta(login, senha) {
+            const F = nv.F, sec = F.getApps().find(a => a.name === 'lm-contas') || F.initializeApp(FB_CFG, 'lm-contas'), sa = F.getAuth(sec);
+            for (let n = 0; n < 30; n++) {
+                const em = emailDe(login, n);
+                try { const c = await F.createUserWithEmailAndPassword(sa, em, senha); await F.signOut(sa); return { uid: c.user.uid, email: em }; }
+                catch (e) { if (e.code !== 'auth/email-already-in-use') throw e; }
+            }
+            throw new Error('Não foi possível criar a conta de acesso.');
+        }
+        const adminsAtivos = () => db.users.filter(x => x.role === 'admin' && x.active).length;
+        window.saveUserForm = async function (e) {
+            e.preventDefault(); if (!requirePerm('manageUsers')) return;
+            const F = nv.F, id = document.getElementById('userEditId').value;
+            const login = normLogin(document.getElementById('userLogin').value), name = document.getElementById('userName').value.trim();
+            const role = document.getElementById('userRole').value, pass = document.getElementById('userPass').value;
+            const active = document.getElementById('userActive').value === '1', respName = document.getElementById('userResp').value;
+            if (!login || !name) return;
+            if (!loginValido(login)) { toast('Usuário: use de 2 a 40 letras minúsculas, números, ponto, hífen ou sublinhado, sem espaços.', 'warning'); return; }
+            const ed = id ? db.users.find(x => x.id === id) : null;
+            if (db.users.some(x => x.login === login && (!ed || x.id !== ed.id))) { toast('Este usuário já existe.', 'warning'); return; }
+            if (!ed && !pass) { toast('Informe a senha do novo usuário.', 'warning'); return; }
+            if (pass && pass.length < 6) { toast('A senha precisa ter ao menos 6 caracteres.', 'warning'); return; }
+            if (ed && ed.role === 'admin' && ed.active && (role !== 'admin' || !active) && adminsAtivos() < 2) { toast('É preciso manter ao menos um Administrador ativo.', 'warning'); return; }
+            const dados = { login, name, role, active, respName };
+            const btn = e.target.querySelector('button[type=submit]'); if (btn) btn.disabled = true;
+            try {
+                const eu = ed && currentUser && ed.uid === currentUser.uid;
+                if (!ed) {
+                    const c = await criarConta(login, pass);
+                    await F.setDoc(fD('usuarios', c.uid), { ...dados, pid: c.uid, criadoEm: Date.now(), criadoPor: currentUser.login });
+                    await F.setDoc(fD('logins', login), { email: c.email, uid: c.uid });
+                    toast('Usuário criado: ' + login + '.', 'success');
+                } else if (eu && pass && ed.login === login) {
+                    await F.updatePassword(F.auth.currentUser, pass);
+                    await F.updateDoc(fD('usuarios', ed.uid), dados);
+                    toast('Sua senha foi alterada.', 'success');
+                } else if (pass || ed.login !== login) {
+                    if (eu) { toast('Para trocar o próprio usuário (login), peça a outro Administrador.', 'warning'); return; }
+                    const c = await criarConta(login, pass || Math.random().toString(36).slice(2, 12) + 'A1');
+                    const ant = (nv.raw && nv.raw.usuarios.get(ed.uid)) || {};
+                    const { uid: _u, substituidoPor: _s, ...resto } = ant;
+                    await F.setDoc(fD('usuarios', c.uid), { ...resto, ...dados, pid: ed.id, substitui: ed.uid, criadoEm: resto.criadoEm || Date.now() });
+                    await F.updateDoc(fD('usuarios', ed.uid), { active: false, substituidoPor: c.uid });
+                    if (ed.login !== login) await F.deleteDoc(fD('logins', ed.login)).catch(() => {});
+                    await F.setDoc(fD('logins', login), { email: c.email, uid: c.uid });
+                    toast(pass ? 'Nova senha definida.' : 'Usuário atualizado.', 'success');
+                } else {
+                    await F.updateDoc(fD('usuarios', ed.uid), dados);
+                    toast('Usuário salvo.', 'success');
+                }
+                resetUserForm();
+            } catch (x) { toast(msgErro(x), 'error'); }
+            finally { if (btn) btn.disabled = false; }
+        };
+        window.deleteUser = function (id) {
+            if (!requirePerm('manageUsers')) return;
+            if (currentUser && currentUser.id === id) { toast('Você não pode excluir o usuário logado.', 'warning'); return; }
+            const u = db.users.find(x => x.id === id); if (!u) return;
+            if (u.role === 'admin' && u.active && adminsAtivos() < 2) { toast('É preciso manter ao menos um Administrador ativo.', 'warning'); return; }
+            confirmDialog('Excluir usuário', 'Excluir o usuário "' + u.login + '" (' + ROLE_LABEL[u.role] + ')? O acesso dele é bloqueado na hora.', async () => {
+                try {
+                    await nv.F.updateDoc(fD('usuarios', u.uid), { active: false, excluido: true });
+                    await nv.F.deleteDoc(fD('logins', u.login)).catch(() => {});
+                    toast('Usuário excluído.', 'success');
+                } catch (x) { toast(msgErro(x), 'error'); }
+            });
+        };
+
+        document.addEventListener('DOMContentLoaded', iniciarNuvem);
+    })();
     </script>
 
     <!-- ===== Instalar app (PWA) ===== -->

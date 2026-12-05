@@ -1,0 +1,21 @@
+{
+  "id": "/listamestra/essencis/",
+  "name": "Lista Mestra · Essencis",
+  "short_name": "Lista Mestra Essencis",
+  "description": "Lista Mestra de Documentos e Registros do SGQ (ISO 9001:2015) — Catarinense Engenharia Ambiental (Essencis). © Partner Sistemas Modulares.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "/listamestra/essencis/?source=pwa",
+  "scope": "/listamestra/essencis/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f1f5f9",
+  "theme_color": "#2563eb",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "../icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
