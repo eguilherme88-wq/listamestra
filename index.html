@@ -1149,6 +1149,16 @@
             overflow: hidden;
         }
 
+        /* formulário entre o cartão e o corpo: precisa encolher para o corpo rolar */
+        .modal-card > form {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            min-height: 0;
+        }
+        .modal-head, .modal-foot { flex-shrink: 0; }
+        .modal-body { flex: 1 1 auto; min-height: 0; }
+
         .modal-card.narrow {
             max-width: 440px;
         }
