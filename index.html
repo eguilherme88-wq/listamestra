@@ -4730,7 +4730,9 @@
             const base = 'https://www.gstatic.com/firebasejs/' + FBV + '/';
             const [A, AU, FS] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
             const app = A.getApps().find(a => a.name === 'listamestra') || A.initializeApp(FB_CFG, 'listamestra');
-            let fs; try { fs = FS.initializeFirestore(app, { localCache: FS.persistentLocalCache({ tabManager: FS.persistentMultipleTabManager() }) }); } catch (e) { fs = FS.getFirestore(app); }
+            // cache em memória: o cache persistente com várias abas usa o localStorage do domínio github.io,
+            // que é dividido com os outros apps e pode estar cheio (erro QuotaExceeded trava o Firestore)
+            let fs; try { fs = FS.initializeFirestore(app, {}); } catch (e) { fs = FS.getFirestore(app); }
             nv.F = { ...A, ...AU, ...FS, app, auth: AU.getAuth(app), fs };
             if (window.LM_EMULADOR) { AU.connectAuthEmulator(nv.F.auth, 'http://127.0.0.1:9099', { disableWarnings: true }); FS.connectFirestoreEmulator(fs, '127.0.0.1', 8080); } // só para testes automatizados
             return nv.F;
