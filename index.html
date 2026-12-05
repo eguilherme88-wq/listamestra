@@ -1790,6 +1790,11 @@
                                 </button>
                             </div>
 
+                            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-left:auto;">
+                            <button type="button" class="btn btn-outline no-print" id="btnInfografico" onclick="openInfografico()" title="Passo a passo ilustrado: como cadastrar um registro" style="display:none;">
+                                <svg class="svg-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                                <span>Infográfico</span>
+                            </button>
                             <button type="button" class="btn btn-primary no-print" onclick="openMasterModal()">
                                 <svg class="svg-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
                                     <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -1797,6 +1802,7 @@
                                 </svg>
                                 <span id="btnAddMasterLabel">Novo Documento</span>
                             </button>
+                            </div>
                         </div>
 
                         <div class="filters-row no-print">
@@ -2317,6 +2323,23 @@
                     <button type="submit" class="btn btn-primary">Salvar Registro</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- MODAL INFOGRÁFICO (Como cadastrar um registro) -->
+    <div class="modal-backdrop" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+        <div class="modal-card" style="max-width:1180px; width:96vw; height:92vh; display:flex; flex-direction:column;">
+            <div class="modal-head">
+                <h2 id="infoModalTitle">Infográfico — Como cadastrar um registro</h2>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <a class="btn btn-outline" href="infografico-registro.html" target="_blank" rel="noopener" style="padding:.3rem .7rem; font-size:.8rem;">Abrir em nova aba</a>
+                    <a class="btn btn-outline" href="infografico-registro.html" download="Infografico - Como cadastrar um registro.html" style="padding:.3rem .7rem; font-size:.8rem;">Baixar HTML</a>
+                    <button type="button" class="btn btn-outline" onclick="closeModal('infoModal')" aria-label="Fechar" style="padding:.3rem .55rem;">
+                        <svg class="svg-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </button>
+                </div>
+            </div>
+            <iframe id="infoFrame" title="Infográfico — Como cadastrar um registro" style="flex:1; width:100%; border:0; background:#cbd5e1; border-radius:0 0 14px 14px;"></iframe>
         </div>
     </div>
 
@@ -3134,7 +3157,15 @@
             Object.keys(CATALOGS).forEach(k => { const el = document.getElementById('navCount-' + k); if (el) el.textContent = (db[CATALOGS[k].key] || []).length; });
         }
 
+        function openInfografico() {
+            const f = document.getElementById('infoFrame');
+            if (!f.getAttribute('src')) f.setAttribute('src', 'infografico-registro.html');
+            openModal('infoModal');
+        }
+
         function renderMasterTable() {
+            const ib = document.getElementById('btnInfografico');
+            if (ib) ib.style.display = ui.tab === 'documents' ? 'none' : '';
             const thead = document.getElementById('masterThead');
             const tbody = document.getElementById('masterTbody');
             const items = getFilteredMasterItems();
