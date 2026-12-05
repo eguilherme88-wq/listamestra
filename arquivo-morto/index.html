@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arquivo Morto Digital</title>
+<meta name="theme-color" content="#0f172a">
+<meta name="application-name" content="Arquivo Morto Digital">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Arquivo Morto">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Arquivo Morto Digital · © Partner Sistemas Modulares.
+     Recebe os registros cujo tempo de retenção (cadastrado no Controle de Registros da Lista Mestra) terminou:
+     o registro é copiado para cá com verificação de integridade e só então sai do sistema de origem.
+     Usa o mesmo projeto Firebase e o mesmo login da Lista Mestra da empresa:
+       /listamestra/arquivo-morto/           → Partner  (partner-listamestra)
+       /listamestra/essencis/arquivo-morto/  → Essencis (partner-listamestra-essencis) -->
+<style>
+:root{
+  --pri:#2563eb;--pri-h:#1d4ed8;--pri-s:#eff6ff;--pri-b:#bfdbfe;
+  --arq:#b45309;--arq-s:#fffbeb;--arq-b:#fcd34d;
+  --bg:#f1f5f9;--sf:#fff;--sf2:#f8fafc;--hv:#f1f5f9;
+  --tx:#0f172a;--tx2:#334155;--mut:#64748b;--bd:#e2e8f0;--bdi:#cbd5e1;
+  --sb:#0f172a;--sb-tx:#cbd5e1;--sb-mut:#94a3b8;--sb-hv:rgba(255,255,255,.08);
+  --ok:#166534;--ok-s:#dcfce7;--ok-b:#86efac;
+  --wa:#92400e;--wa-s:#fef3c7;--wa-b:#fcd34d;
+  --er:#991b1b;--er-s:#fee2e2;--er-b:#fca5a5;
+  --ne:#475569;--ne-s:#f1f5f9;--ne-b:#cbd5e1;
+  --r:12px;--sh:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.06);
+  --sh2:0 20px 45px -12px rgba(15,23,42,.35);
+  font-family:Roboto,"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+}
+body.dark{
+  --pri-s:#172554;--pri-b:#1e3a8a;--arq-s:#2a1d0a;--arq-b:#78350f;
+  --bg:#0b1220;--sf:#111a2e;--sf2:#0f172a;--hv:#16213a;--tx:#e2e8f0;--tx2:#cbd5e1;--mut:#94a3b8;--bd:#1f2a44;--bdi:#334155;
+  --ok-s:#052e16;--ok:#86efac;--ok-b:#166534;--wa-s:#2a1a05;--wa:#fcd34d;--wa-b:#92400e;--er-s:#2a0a0a;--er:#fca5a5;--er-b:#991b1b;--ne-s:#1e293b;--ne:#cbd5e1;--ne-b:#334155;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--tx);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--pri)}
+[hidden]{display:none!important}
+.svg{width:18px;height:18px;flex:none}
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid transparent;border-radius:9px;padding:.5rem .9rem;font-weight:600;font-size:.86rem;cursor:pointer;background:var(--pri);color:#fff;white-space:nowrap;transition:background .15s,border-color .15s}
+.btn:hover{background:var(--pri-h)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.out{background:var(--sf);color:var(--tx2);border-color:var(--bdi)}
+.btn.out:hover{background:var(--hv)}
+.btn.arq{background:var(--arq)}.btn.arq:hover{background:#92400e}
+.btn.dan{background:#dc2626}.btn.dan:hover{background:#b91c1c}
+.btn.sm{padding:.3rem .6rem;font-size:.78rem;border-radius:7px}
+.btn.ic{padding:.45rem;border-radius:8px}
+.fc{width:100%;border:1px solid var(--bdi);background:var(--sf);border-radius:9px;padding:.55rem .7rem;outline:none}
+.fc:focus{border-color:var(--pri);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+textarea.fc{min-height:72px;resize:vertical}
+label.lb{display:block;font-size:.78rem;font-weight:600;color:var(--tx2);margin-bottom:4px}
+.fg{margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.hint{font-size:.76rem;color:var(--mut);margin-top:3px}
+.req{color:#dc2626}
+
+/* ---------- Login ---------- */
+.login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(1200px 600px at 10% -10%,#1e3a8a 0,transparent 60%),radial-gradient(900px 500px at 110% 110%,#78350f 0,transparent 55%),#0f172a;z-index:50}
+.login-card{width:min(400px,100%);background:var(--sf);border-radius:18px;padding:30px 28px;box-shadow:var(--sh2)}
+.login-logo{display:flex;align-items:center;justify-content:center;min-height:64px;margin-bottom:6px}
+.login-logo img{max-height:70px;max-width:220px}
+.login h1{font-size:1.25rem;text-align:center;margin:6px 0 2px}
+.login .sub{text-align:center;color:var(--mut);font-size:.84rem;margin-bottom:20px}
+.login-err{color:var(--er);background:var(--er-s);border:1px solid var(--er-b);border-radius:8px;padding:.5rem .7rem;font-size:.82rem;margin-bottom:10px}
+.login-foot{text-align:center;font-size:.74rem;color:var(--mut);margin-top:16px}
+
+/* ---------- Layout ---------- */
+.app{display:flex;min-height:100vh}
+.side{width:244px;flex:none;background:var(--sb);color:var(--sb-tx);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;z-index:5}
+.brand{display:flex;align-items:center;gap:10px;padding:18px 16px 14px;border-bottom:1px solid #1e293b}
+.brand .ico{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#f59e0b,#b45309);display:flex;align-items:center;justify-content:center;color:#fff;flex:none}
+.brand b{display:block;color:#fff;font-size:.95rem;line-height:1.15}
+.brand small{color:var(--sb-mut);font-size:.72rem}
+.nav{padding:12px 10px;display:flex;flex-direction:column;gap:3px;flex:1}
+.nav button{display:flex;align-items:center;gap:11px;padding:.62rem .75rem;border:0;background:none;color:var(--sb-tx);border-radius:9px;cursor:pointer;text-align:left;font-weight:500;font-size:.88rem}
+.nav button:hover{background:var(--sb-hv)}
+.nav button.on{background:var(--pri);color:#fff}
+.nav .cnt{margin-left:auto;background:#dc2626;color:#fff;border-radius:99px;font-size:.68rem;font-weight:700;padding:1px 7px}
+.nav .cnt.n{background:#334155}
+.side-foot{padding:12px 14px;border-top:1px solid #1e293b;font-size:.74rem;color:var(--sb-mut)}
+.side-foot .st{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.dot{width:8px;height:8px;border-radius:50%;background:#22c55e;display:inline-block}
+.dot.off{background:#94a3b8}.dot.run{background:#f59e0b;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:4;background:var(--sf);border-bottom:1px solid var(--bd);padding:12px 22px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top .ttl{flex:1;min-width:200px}
+.top h2{margin:0;font-size:1.12rem}
+.top .ttl small{color:var(--mut);font-size:.78rem}
+.top-logo{max-height:38px;max-width:150px}
+.chip{display:flex;align-items:center;gap:8px;border:1px solid var(--bd);border-radius:99px;padding:4px 6px 4px 12px;font-size:.82rem;background:var(--sf2)}
+.role{font-size:.68rem;font-weight:700;border-radius:99px;padding:2px 8px;background:var(--pri);color:#fff}
+.role.master{background:#7c3aed}.role.usuario{background:#475569}
+.menu-btn{display:none}
+.content{padding:20px 22px 40px;flex:1}
+.foot{padding:12px 22px;border-top:1px solid var(--bd);font-size:.72rem;color:var(--mut);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--sf)}
+
+/* ---------- Cards ---------- */
+.info{display:flex;gap:12px;align-items:flex-start;background:var(--sf);border:1px solid var(--bd);border-left:4px solid var(--arq);border-radius:var(--r);padding:12px 16px;margin-bottom:16px;box-shadow:var(--sh)}
+.info p{margin:0;font-size:.84rem;color:var(--tx2)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.kpi{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh);display:flex;justify-content:space-between;gap:10px;cursor:default}
+.kpi.clk{cursor:pointer}.kpi.clk:hover{border-color:var(--pri-b)}
+.kpi .l{font-size:.72rem;font-weight:700;letter-spacing:.04em;color:var(--mut);text-transform:uppercase}
+.kpi .v{font-size:1.9rem;font-weight:800;line-height:1.1;margin:4px 0 2px}
+.kpi .s{font-size:.76rem;color:var(--mut)}
+.kpi .i{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none}
+.i-b{background:var(--pri-s);color:var(--pri)}.i-a{background:var(--arq-s);color:var(--arq)}.i-r{background:var(--er-s);color:var(--er)}.i-g{background:var(--ok-s);color:var(--ok)}
+.panel{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);box-shadow:var(--sh);margin-bottom:18px;overflow:hidden}
+.ph{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--bd)}
+.ph h3{margin:0;font-size:.98rem;flex:1;min-width:180px}
+.ph h3 small{display:block;font-weight:400;color:var(--mut);font-size:.76rem;margin-top:2px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--bd);background:var(--sf2)}
+.filters .fc{width:auto;flex:1;min-width:160px}
+.filters .fc.s{flex:2;min-width:220px}
+.tw{overflow-x:auto}
+table.t{width:100%;border-collapse:collapse;font-size:.84rem}
+.t th{text-align:left;font-size:.7rem;letter-spacing:.05em;text-transform:uppercase;color:var(--pri);font-weight:700;padding:10px 12px;border-bottom:1px solid var(--bd);white-space:nowrap;background:var(--sf)}
+.t td{padding:10px 12px;border-bottom:1px solid var(--bd);vertical-align:top}
+.t tr:last-child td{border-bottom:0}
+.t tbody tr:hover td{background:var(--sf2)}
+.t .r{text-align:right}
+.t .nw{white-space:nowrap}
+.code{display:inline-block;font-family:ui-monospace,Consolas,monospace;font-size:.74rem;font-weight:700;color:var(--pri);background:var(--pri-s);border:1px solid var(--pri-b);border-radius:6px;padding:2px 7px;white-space:nowrap}
+.mut{color:var(--mut)}.sm{font-size:.76rem}
+.b{display:inline-flex;align-items:center;gap:4px;font-size:.72rem;font-weight:700;border-radius:99px;padding:2px 9px;border:1px solid;white-space:nowrap}
+.b-ok{background:var(--ok-s);color:var(--ok);border-color:var(--ok-b)}
+.b-wa{background:var(--wa-s);color:var(--wa);border-color:var(--wa-b)}
+.b-er{background:var(--er-s);color:var(--er);border-color:var(--er-b)}
+.b-ne{background:var(--ne-s);color:var(--ne);border-color:var(--ne-b)}
+.b-bl{background:var(--pri-s);color:var(--pri);border-color:var(--pri-b)}
+.b-ar{background:var(--arq-s);color:var(--arq);border-color:var(--arq-b)}
+.empty{padding:34px 16px;text-align:center;color:var(--mut)}
+.empty b{display:block;color:var(--tx2);font-size:.95rem;margin-bottom:4px}
+.acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:16px}
+.step{border:1px dashed var(--bdi);border-radius:10px;padding:12px;font-size:.8rem;color:var(--tx2);background:var(--sf2)}
+.step b{display:flex;align-items:center;gap:8px;color:var(--tx);font-size:.86rem;margin-bottom:4px}
+.step .n{width:22px;height:22px;border-radius:50%;background:var(--arq);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:.74rem}
+.bar{height:6px;border-radius:9px;background:var(--hv);overflow:hidden;min-width:70px}
+.bar i{display:block;height:100%;background:var(--arq)}
+.sw{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--bd)}
+.sw:last-child{border-bottom:0}
+.sw .tx{flex:1}.sw .tx b{display:block;font-size:.88rem}.sw .tx span{font-size:.78rem;color:var(--mut)}
+.tg{position:relative;width:42px;height:24px;flex:none}
+.tg input{opacity:0;width:0;height:0}
+.tg span{position:absolute;inset:0;background:#cbd5e1;border-radius:99px;cursor:pointer;transition:.2s}
+.tg span:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.2s}
+.tg input:checked+span{background:var(--pri)}
+.tg input:checked+span:before{transform:translateX(18px)}
+
+/* ---------- Modal ---------- */
+.mb{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 14px;z-index:40;overflow-y:auto}
+.mc{width:min(720px,100%);background:var(--sf);border-radius:16px;box-shadow:var(--sh2);display:flex;flex-direction:column;max-height:none}
+.mc.w{width:min(1000px,100%)}
+.mh{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--bd)}
+.mh h2{margin:0;font-size:1.05rem;flex:1}
+.mbd{padding:18px 20px}
+.mf{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:14px 20px;border-top:1px solid var(--bd);background:var(--sf2);border-radius:0 0 16px 16px}
+.meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 18px;background:var(--sf2);border:1px solid var(--bd);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+.meta div{min-width:0}
+.meta small{display:block;font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.meta span{font-size:.86rem;word-break:break-word}
+.kv{width:100%;border-collapse:collapse;font-size:.84rem}
+.kv th{width:32%;text-align:left;font-weight:600;color:var(--tx2);background:var(--sf2);padding:7px 10px;border:1px solid var(--bd);vertical-align:top}
+.kv td{padding:7px 10px;border:1px solid var(--bd);word-break:break-word;vertical-align:top}
+.kv .kv{margin:2px 0}
+.kv img.sig{max-width:260px;max-height:120px;background:#fff;border:1px solid var(--bd);border-radius:6px;padding:4px}
+.sec-t{font-size:.78rem;font-weight:700;color:var(--arq);text-transform:uppercase;letter-spacing:.05em;margin:16px 0 8px}
+.adv{border:1px solid var(--bd);border-radius:10px;padding:12px 14px;background:var(--sf2);margin-top:6px}
+.test{margin-top:12px;border-radius:10px;padding:10px 12px;font-size:.82rem;border:1px solid var(--bd)}
+.test.ok{background:var(--ok-s);border-color:var(--ok-b);color:var(--ok)}
+.test.er{background:var(--er-s);border-color:var(--er-b);color:var(--er)}
+.test table{margin-top:8px;color:var(--tx)}
+pre.json{background:#0f172a;color:#e2e8f0;border-radius:8px;padding:10px;font-size:.74rem;max-height:240px;overflow:auto;white-space:pre-wrap}
+
+/* ---------- Toast ---------- */
+.toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:60}
+.toast{min-width:240px;max-width:380px;background:#0f172a;color:#fff;border-radius:10px;padding:.7rem .9rem;font-size:.84rem;box-shadow:var(--sh2);border-left:4px solid var(--pri);animation:tin .2s ease}
+.toast.success{border-left-color:#22c55e}.toast.error{border-left-color:#ef4444}.toast.warning{border-left-color:#f59e0b}
+@keyframes tin{from{transform:translateY(8px);opacity:0}}
+
+/* ---------- Responsivo ---------- */
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(2,1fr)}.steps{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:820px){
+  .side{position:fixed;left:0;top:0;transform:translateX(-100%);transition:transform .2s;box-shadow:var(--sh2)}
+  body.menu .side{transform:none}
+  .menu-btn{display:inline-flex}
+  .content{padding:14px}
+  .top{padding:10px 14px}
+  .meta{grid-template-columns:1fr 1fr}
+  .grid2{grid-template-columns:1fr}
+  .chip .nm{display:none}
+}
+@media (max-width:520px){.kpis{grid-template-columns:1fr 1fr}.kpi .i{display:none}.steps{grid-template-columns:1fr}.meta{grid-template-columns:1fr}}
+
+/* ---------- Impressão ---------- */
+#printArea{display:none}
+@media print{
+  body{background:#fff}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block;color:#000;font-size:11px}
+  #printArea h1{font-size:16px;margin:0 0 2px}
+  #printArea .ph-sub{font-size:11px;color:#444;margin-bottom:10px}
+  #printArea table{width:100%;border-collapse:collapse}
+  #printArea th,#printArea td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}
+  #printArea th{background:#eee}
+  #printArea img{max-width:240px;max-height:110px}
+  #printArea .meta{grid-template-columns:repeat(3,1fr);background:#fff;border-color:#999}
+  @page{margin:12mm}
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== LOGIN ===================== -->
+<div class="login" id="login">
+  <div class="login-card">
+    <div class="login-logo" id="loginLogo"><div class="brand-ico-lg" style="width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,#f59e0b,#b45309);display:flex;align-items:center;justify-content:center;color:#fff"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg></div></div>
+    <h1>Arquivo Morto Digital</h1>
+    <div class="sub" id="loginCompany">Carregando…</div>
+    <div id="loginBox">
+      <p class="mut" style="text-align:center" id="loginMsg">Conectando ao servidor…</p>
+    </div>
+    <div class="login-foot">Use o mesmo usuário e senha da <b>Lista Mestra</b>.<br>© Partner Sistemas Modulares</div>
+  </div>
+</div>
+
+<!-- ===================== APP ===================== -->
+<div class="app" id="app" hidden>
+  <aside class="side" id="side">
+    <div class="brand">
+      <div class="ico"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg></div>
+      <div><b>Arquivo Morto</b><small>Digital · ISO 9001 7.5.3</small></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot">
+      <div class="st"><span class="dot" id="autoDot"></span><span id="autoTxt">Transferência automática</span></div>
+      <div id="lastRun">—</div>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <button class="btn out ic menu-btn" id="menuBtn" aria-label="Menu"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+      <div class="ttl"><h2 id="pgTitle">Painel</h2><small id="pgSub"></small></div>
+      <div id="topActs" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+      <img class="top-logo" id="topLogo" alt="" hidden>
+      <button class="btn out ic" id="darkBtn" title="Modo escuro" aria-label="Modo escuro"><svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <div class="chip"><span>👤 <b class="nm" id="meName"></b></span><span class="role" id="meRole"></span><button class="btn out sm" id="logoutBtn">Sair</button></div>
+    </header>
+    <section class="content" id="view"></section>
+    <footer class="foot"><span>© 2026 Partner Sistemas Modulares. Todos os direitos reservados.</span><span id="footCompany"></span></footer>
+  </div>
+</div>
+
+<div id="modalRoot"></div>
+<div class="toasts" id="toasts"></div>
+<div id="printArea"></div>
+
+<script type="module">
+'use strict';
+/* =====================================================================================
+   CONFIGURAÇÃO
+   ===================================================================================== */
+const EMPRESAS = {
+  '': { nome: 'Partner', fb: { apiKey: 'AIzaSyBoTKNj_koMwRXr2lAlreiyhxYEEv0YRz8', authDomain: 'partner-listamestra.firebaseapp.com', projectId: 'partner-listamestra',
+        storageBucket: 'partner-listamestra.firebasestorage.app', messagingSenderId: '1035168147616', appId: '1:1035168147616:web:d76a2fb6b103fa884ac1c5' } },
+  essencis: { nome: 'Essencis', empresa: 'Catarinense Engenharia Ambiental S/A', fb: { apiKey: 'AIzaSyDDEPVSsg7rYxTTMk6ja4u-XLzX70EJ57c', authDomain: 'partner-listamestra-essencis.firebaseapp.com', projectId: 'partner-listamestra-essencis',
+        storageBucket: 'partner-listamestra-essencis.firebasestorage.app', messagingSenderId: '458156565208', appId: '1:458156565208:web:0909aacc49b7ba30beadad' } }
+};
+const QS = new URLSearchParams(location.search);
+const EMP_ID = /\/essencis\/arquivo-morto\//.test(location.pathname) || QS.get('empresa') === 'essencis' ? 'essencis' : '';
+const EMP = EMPRESAS[EMP_ID];
+const LISTA_MESTRA_URL = location.origin + '/listamestra/' + (EMP_ID ? EMP_ID + '/' : '');
+if (EMP_ID) { document.title = 'Arquivo Morto Digital · ' + EMP.nome; const l = document.querySelector('link[rel=manifest]'); if (l) l.href = '/listamestra/' + EMP_ID + '/arquivo-morto/manifest.webmanifest'; }
+
+const FBV = '10.13.2';
+const PARTE = 700000;            // tamanho máximo de cada parte do conteúdo (Firestore: 1 MB por documento)
+const AUTO_INTERVALO = 30 * 60 * 1000;
+
+// Sistemas de origem conhecidos (Firebase de cada sistema da Área de Trabalho)
+const SISTEMAS = {
+  sst: {
+    nome: 'Partner · Sistema Modular SST', url: 'https://eguilherme88-wq.github.io/sistema-sst/', repo: 'sistema-sst',
+    fb: { apiKey: 'AIzaSyCNBULMuGq6-QjnhKmyzeBRvKy1euFcmTQ', authDomain: 'modulo-sst.firebaseapp.com', projectId: 'modulo-sst',
+          storageBucket: 'modulo-sst.firebasestorage.app', messagingSenderId: '984922559634', appId: '1:984922559634:web:80785c20a4add0526d424b' },
+    doc: 'sst_erp_state/main', campoJson: 'json', blobs: ['sst_erp_state', 'sst_fds_files', 'sst_erp_backups']
+  }
+};
+// Tipos de registro já mapeados (página do sistema → lista onde os registros ficam guardados)
+const PRESETS = [
+  { id: 'sst-pets', sis: 'sst', nome: 'PETs – Permissão de Entrada e Trabalho (NR-33)', paginas: ['ec-pets', 'ec', 'ec-dash', 'ec-portal'], lista: 'pets', campoId: 'id', campoTitulo: 'numeroPet', campoDescricao: 'trabalhoExecutar', campoData: 'closedAt|dataEmissao', cond: { tipo: 'diferente', campo: 'status', valor: 'Ativa' } },
+  { id: 'sst-ptes', sis: 'sst', nome: 'PTE-APR – Permissão de Trabalho e Análise Preliminar de Risco', paginas: ['pte-list', 'pte', 'pte-dash', 'pte-portal'], lista: 'ptes', campoId: 'id', campoTitulo: 'numero', campoDescricao: 'descricaoServico|servico|atividade|local', campoData: 'encerramento.at|encerramento.finalizadaEm|updatedAt|createdAt', cond: { tipo: 'preenchido', campo: 'encerramento' } },
+  { id: 'sst-epi', sis: 'sst', nome: 'Entregas de EPI – Fichas (NR-6)', paginas: ['epi-deliveries', 'epi', 'epi-dash'], lista: 'deliveries', campoId: 'id', campoTitulo: 'employeeSnapshot.nome|employeeId', campoDescricao: 'itemNome|itemId', campoData: 'dataEntrega' },
+  { id: 'sst-treinamentos', sis: 'sst', nome: 'Treinamentos realizados', paginas: ['trainings', 'train-dash', 'train-list', 'train-integracao'], lista: 'trainings', campoId: 'id', campoTitulo: 'curso', campoDescricao: 'entidade', campoData: 'dataRealizacao' },
+  { id: 'sst-aso', sis: 'sst', nome: 'Exames ASO (PCMSO – NR-7)', paginas: ['pcmso-list', 'pcmso', 'pcmso-dash'], lista: 'pcmso', campoId: 'id', campoTitulo: 'tipo|tipoExame|exame', campoDescricao: 'resultado|aptidao', campoData: 'dataExame|dataEmissao|dataRealizacao|data' },
+  { id: 'sst-incendio', sis: 'sst', nome: 'Inspeções de equipamentos de emergência (NR-23)', paginas: ['fire-schedule', 'fire-list', 'incendio', 'fire-dash'], lista: 'fireInspections', campoId: 'id', campoTitulo: 'tipoChecagem', campoDescricao: 'resultado|observacoes', campoData: 'dataInspecao' },
+  { id: 'sst-cipa', sis: 'sst', nome: 'Atas de reunião da CIPA (NR-5)', paginas: ['cipa'], lista: 'cipaMeetings', campoId: 'id', campoTitulo: 'tipo', campoDescricao: 'pauta', campoData: 'dataReuniao' },
+  { id: 'sst-acidentes', sis: 'sst', nome: 'Ocorrências e investigação de acidentes', paginas: ['acc-list', 'acc-inv', 'acidentes', 'acc-dash'], lista: 'accidents', campoId: 'id', campoTitulo: 'numero|tipo', campoDescricao: 'descricao|local', campoData: 'dataAcidente|dataInvestigacao' },
+  { id: 'sst-terceiros', sis: 'sst', nome: 'Documentos de empresas terceiras', paginas: ['terceiros'], lista: 'tercDocumentos', campoId: 'id', campoTitulo: 'tipo', campoDescricao: 'numero', campoData: 'dataVencimento|dataEmissao' }
+];
+
+/* =====================================================================================
+   UTILITÁRIOS
+   ===================================================================================== */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const norm = v => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const idDoc = s => String(s).replace(/[\/\s#?\[\]]+/g, '_').slice(0, 300);
+const hoje0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const iso = d => d ? new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) : '';
+const fData = d => d ? d.toLocaleDateString('pt-BR') : '—';
+const fDH = ms => ms ? new Date(ms).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+const fBytes = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(0) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function toast(msg, tipo = 'info', ms = 4200) {
+  const t = document.createElement('div'); t.className = 'toast ' + tipo; t.textContent = msg;
+  $('#toasts').appendChild(t); setTimeout(() => t.remove(), ms);
+}
+// pega o primeiro valor preenchido entre caminhos alternativos: "a.b|c"
+function pick(obj, caminhos) {
+  for (const c of String(caminhos || '').split('|').map(s => s.trim()).filter(Boolean)) {
+    let v = obj; for (const k of c.split('.')) { if (v == null) break; v = v[k]; }
+    if (v !== undefined && v !== null && v !== '' && !(typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length)) return v;
+  }
+  return undefined;
+}
+function paraData(v) {
+  if (v == null || v === '') return null;
+  if (v instanceof Date) return isNaN(v) ? null : v;
+  if (typeof v === 'object' && typeof v.seconds === 'number') return new Date(v.seconds * 1000);
+  if (typeof v === 'number') return new Date(v < 1e11 ? v * 1000 : v);
+  const s = String(v).trim();
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/); if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) return new Date(+m[3], +m[2] - 1, +m[1]);
+  if (/^\d{4}-\d{2}-\d{2}T/.test(s)) { const d = new Date(s); return isNaN(d) ? null : d; }
+  return null;
+}
+// "5 anos", "6 meses", "90 dias", "1 ano e 6 meses", "Permanente"
+function lerRetencao(txt) {
+  const t = norm(txt);
+  if (!t) return { ok: false, texto: 'Não informado' };
+  if (/permanente|indetermin|sem prazo|indefinid|para sempre/.test(t)) return { ok: false, permanente: true, texto: 'Permanente' };
+  let anos = 0, meses = 0, dias = 0, achou = false;
+  const re = /(\d+(?:[.,]\d+)?)\s*(?:\([^)]*\)\s*)?(anos?|mes(?:es)?|semanas?|dias?)/g; let m;
+  while ((m = re.exec(t))) {
+    const n = parseFloat(m[1].replace(',', '.')); achou = true;
+    if (m[2].startsWith('ano')) { anos += Math.floor(n); meses += Math.round((n % 1) * 12); }
+    else if (m[2].startsWith('mes')) meses += Math.round(n);
+    else if (m[2].startsWith('semana')) dias += Math.round(n * 7);
+    else dias += Math.round(n);
+  }
+  if (!achou) return { ok: false, texto: 'Prazo não reconhecido' };
+  const partes = [];
+  if (anos) partes.push(anos + (anos > 1 ? ' anos' : ' ano'));
+  if (meses) partes.push(meses + (meses > 1 ? ' meses' : ' mês'));
+  if (dias) partes.push(dias + (dias > 1 ? ' dias' : ' dia'));
+  return { ok: true, anos, meses, dias, texto: partes.join(' e ') };
+}
+function somaRet(base, r) {
+  if (!base || !r || !r.ok) return null;
+  const d = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+  const dia = d.getDate();
+  d.setDate(1); d.setMonth(d.getMonth() + r.anos * 12 + r.meses);
+  d.setDate(Math.min(dia, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+  d.setDate(d.getDate() + r.dias);
+  return d;
+}
+async function sha256(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+const ROTULOS = { id: 'ID no sistema', numeroPet: 'Número da PET', numero: 'Número', ecId: 'Espaço confinado', dataEmissao: 'Data de emissão', validadeHoras: 'Validade', supervisorId: 'Supervisor de entrada', vigiaId: 'Vigia',
+  trabalhadores: 'Trabalhadores autorizados', trabalhoExecutar: 'Trabalho a executar', controles: 'Verificações e controles', status: 'Situação', closedAt: 'Encerrada em', closedBy: 'Encerrada por', closedMotivo: 'Motivo do encerramento',
+  supervisorSignature: 'Assinatura do supervisor', signedAt: 'Assinada em', employeeId: 'Funcionário', pteId: 'PTE-APR vinculada', createdAt: 'Criado em', updatedAt: 'Atualizado em', historico: 'Histórico', edits: 'Edições',
+  identificacao: 'Identificação', dataBase: 'Data base da retenção', dataDocumento: 'Data do documento', localFisico: 'Local físico', descricao: 'Descrição', observacoes: 'Observações' };
+const humano = k => ROTULOS[k] || String(k).replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').replace(/^./, c => c.toUpperCase());
+function baixar(nome, conteudo, tipo = 'application/json') {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([conteudo], { type: tipo })); a.download = nome;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+const ICO = {
+  painel: '<path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/>',
+  acervo: '<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
+  fila: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  hist: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  cfg: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  doc: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+  alerta: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+  mover: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  ref: '<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>',
+  mais: '<path d="M12 5v14M5 12h14"/>',
+  print: '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+  csv: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>'
+};
+const svg = (n, extra = '') => `<svg class="svg" ${extra} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[n] || ''}</svg>`;
+
+/* =====================================================================================
+   ESTADO
+   ===================================================================================== */
+const S = {
+  F: null, db: null, user: null, perfil: null, marca: null,
+  registros: [], config: { fontes: {}, auto: true, avisoDias: 90 }, acervo: new Map(), log: [],
+  origem: new Map(),        // registroId → { em, erro, itens[], emUso, total }
+  view: 'painel', filtros: {}, sel: new Set(), executando: false, unsubs: [], prontos: new Set(), fontesApps: new Map()
+};
+const papel = () => (S.perfil && S.perfil.role) || 'usuario';
+const podeGerir = () => ['admin', 'master'].includes(papel());
+const ehAdmin = () => papel() === 'admin';
+const ROLE_LABEL = { admin: 'Administrador', master: 'Master', usuario: 'Usuário' };
+
+/* =====================================================================================
+   FIREBASE
+   ===================================================================================== */
+async function carregarFirebase() {
+  const base = 'https://www.gstatic.com/firebasejs/' + FBV + '/';
+  const [A, AU, FS] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
+  // mesmo nome de app da Lista Mestra: quem já entrou na Lista Mestra neste navegador já entra direto aqui
+  const app = A.getApps().find(a => a.name === 'listamestra') || A.initializeApp(EMP.fb, 'listamestra');
+  let db; try { db = FS.initializeFirestore(app, {}); } catch (e) { db = FS.getFirestore(app); }
+  const auth = AU.getAuth(app);
+  if (window.AM_EMULADOR) { AU.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); FS.connectFirestoreEmulator(db, '127.0.0.1', 8080); }
+  S.F = { ...A, ...AU, ...FS, app, auth }; S.db = db;
+}
+const D = (...p) => S.F.doc(S.db, ...p);
+const C = (...p) => S.F.collection(S.db, ...p);
+function erroMsg(e) {
+  const c = (e && e.code) || '';
+  if (/permission-denied/.test(c)) return 'Acesso negado pelo servidor (verifique as regras do Firebase).';
+  if (/unavailable|network/.test(c)) return 'Sem conexão com o servidor. Verifique a internet.';
+  if (/wrong-password|invalid-credential|invalid-login|user-not-found/.test(c)) return 'Usuário ou senha incorretos.';
+  if (/too-many-requests/.test(c)) return 'Muitas tentativas. Aguarde alguns minutos.';
+  return (e && e.message) || String(e);
+}
+// Firestore do sistema de origem (outro projeto Firebase)
+function fonteDb(fb) {
+  const k = fb.projectId;
+  if (S.fontesApps.has(k)) return S.fontesApps.get(k);
+  const F = S.F, nome = 'fonte-' + k;
+  const app = F.getApps().find(a => a.name === nome) || F.initializeApp(fb, nome);
+  let db; try { db = F.initializeFirestore(app, {}); } catch (e) { db = F.getFirestore(app); }
+  if (window.AM_EMULADOR) try { F.connectFirestoreEmulator(db, '127.0.0.1', 8080); } catch (e) {}
+  S.fontesApps.set(k, db); return db;
+}
+
+/* =====================================================================================
+   LOGIN (mesmo cadastro da Lista Mestra: /logins/{usuário} → e-mail interno; /usuarios/{uid})
+   ===================================================================================== */
+const normLogin = l => String(l || '').trim().toLowerCase();
+const loginValido = l => /^[a-z0-9][a-z0-9._-]{1,39}$/.test(l);
+function telaLogin(msg) {
+  $('#login').hidden = false; $('#app').hidden = true;
+  $('#loginBox').innerHTML = `${msg ? `<div class="login-err">${esc(msg)}</div>` : ''}
+    <form id="fLogin">
+      <div class="fg"><label class="lb">Usuário</label><input class="fc" id="lgU" autocomplete="username" required autofocus></div>
+      <div class="fg"><label class="lb">Senha</label><input class="fc" id="lgP" type="password" autocomplete="current-password" required></div>
+      <button class="btn" style="width:100%;justify-content:center;padding:.7rem" id="lgB">Entrar</button>
+    </form>`;
+  $('#fLogin').onsubmit = async e => {
+    e.preventDefault();
+    const b = $('#lgB'), login = normLogin($('#lgU').value), senha = $('#lgP').value;
+    b.disabled = true; b.textContent = 'Entrando…';
+    try {
+      const lg = loginValido(login) ? await S.F.getDoc(D('logins', login)) : null;
+      if (!lg || !lg.exists()) throw { code: 'invalid-credential' };
+      await S.F.signInWithEmailAndPassword(S.F.auth, lg.data().email, senha);
+    } catch (err) { telaLogin(erroMsg(err)); }
+  };
+}
+function telaEspera(msg) { $('#login').hidden = false; $('#app').hidden = true; $('#loginBox').innerHTML = `<p class="mut" style="text-align:center">${esc(msg)}</p>`; }
+function aplicarMarca() {
+  const m = S.marca || {};
+  const nome = m.company || EMP.empresa || EMP.nome || '';
+  $('#loginCompany').textContent = nome || 'Partner Sistemas Modulares';
+  $('#footCompany').textContent = nome;
+  const logo = S.perfil ? (papel() === 'admin' ? m.logoAdmin || m.logoUser : m.logoUser || m.logoAdmin) : (m.logoUser || m.logoAdmin);
+  if (logo && /^data:image\/|^https:\/\//.test(logo)) {
+    $('#loginLogo').innerHTML = `<img src="${esc(logo)}" alt="">`;
+    const t = $('#topLogo'); t.src = logo; t.hidden = false;
+  }
+}
+
+async function iniciar() {
+  try { if (localStorage.getItem('am:dark') === '1') document.body.classList.add('dark'); } catch (e) {}
+  try { await carregarFirebase(); } catch (e) { telaEspera('Não foi possível carregar o servidor. Verifique a internet e recarregue a página.'); return; }
+  try { const m = await S.F.getDoc(D('publico', 'marca')); if (m.exists()) S.marca = m.data(); } catch (e) {}
+  aplicarMarca();
+  S.F.onAuthStateChanged(S.F.auth, async u => {
+    parar();
+    if (!u) { S.user = null; S.perfil = null; telaLogin(S.msgLogin); S.msgLogin = null; return; }
+    try {
+      const p = await S.F.getDoc(D('usuarios', u.uid));
+      if (!p.exists() || p.data().active !== true) { S.msgLogin = 'Usuário inativo. Procure o Administrador.'; await S.F.signOut(S.F.auth); return; }
+      S.user = u; S.perfil = { uid: u.uid, ...p.data() };
+      telaEspera('Carregando o arquivo…');
+      ouvir();
+    } catch (e) { telaLogin(erroMsg(e)); }
+  });
+}
+function parar() { S.unsubs.forEach(f => { try { f(); } catch (e) {} }); S.unsubs = []; S.prontos = new Set(); clearInterval(S.timer); S.iniciado = false; }
+
+/* =====================================================================================
+   DADOS EM TEMPO REAL
+   ===================================================================================== */
+function ouvir() {
+  const F = S.F, on = (k, ref, fn) => S.unsubs.push(F.onSnapshot(ref, s => { fn(s); S.prontos.add(k); pronto(); },
+    err => { console.warn('[arquivo]', k, err); S.prontos.add(k); pronto(); if (k !== 'log') toast('Servidor (' + k + '): ' + erroMsg(err), 'error', 8000); }));
+  on('registros', C('registros'), q => {
+    S.registros = q.docs.map(d => { try { return JSON.parse(d.data().json || '{}'); } catch (e) { return null; } }).filter(r => r && r.id)
+      .sort((a, b) => String(a.code || '').localeCompare(String(b.code || ''), 'pt-BR', { numeric: true }));
+  });
+  on('config', D('sistema', 'arquivo'), s => {
+    let c = {}; try { c = s.exists() ? JSON.parse(s.data().json || '{}') : {}; } catch (e) {}
+    S.config = { fontes: {}, auto: true, avisoDias: 90, ...c }; if (!S.config.fontes) S.config.fontes = {};
+  });
+  on('acervo', C('arquivo_morto'), q => { S.acervo = new Map(q.docs.map(d => [d.id, { id: d.id, ...d.data() }])); });
+  on('log', F.query(C('arquivo_log'), F.orderBy('em', 'desc'), F.limit(400)), q => { S.log = q.docs.map(d => ({ id: d.id, ...d.data() })); });
+  on('eu', D('usuarios', S.perfil.uid), s => {
+    if (!s.exists() || s.data().active !== true) { S.msgLogin = 'Seu usuário foi desativado. Procure o Administrador.'; F.signOut(F.auth); return; }
+    S.perfil = { uid: S.perfil.uid, ...s.data() };
+  });
+}
+let _rt = null;
+function pronto() {
+  if (!['registros', 'config', 'acervo', 'log', 'eu'].every(k => S.prontos.has(k))) return;
+  clearTimeout(_rt); _rt = setTimeout(() => {
+    if (!S.iniciado) {
+      S.iniciado = true;
+      $('#login').hidden = true; $('#app').hidden = false;
+      $('#meName').textContent = S.perfil.name || S.perfil.login || '';
+      const r = $('#meRole'); r.textContent = ROLE_LABEL[papel()] || papel(); r.className = 'role ' + papel();
+      aplicarMarca();
+      toast('Bem-vindo(a), ' + (S.perfil.name || '') + '.', 'success');
+      verificarTodas({ automatico: true });
+      S.timer = setInterval(() => verificarTodas({ automatico: true }), AUTO_INTERVALO);
+    }
+    render();
+  }, 60);
+}
+
+/* =====================================================================================
+   CONFIGURAÇÃO DAS CONEXÕES
+   ===================================================================================== */
+async function salvarConfig() {
+  await S.F.setDoc(D('sistema', 'arquivo'), { json: JSON.stringify(S.config), atualizadoEm: Date.now(), atualizadoPor: S.perfil.name || '' });
+}
+// sugere a conexão a partir do "Local de Armazenamento" do registro na Lista Mestra
+function sugerirPreset(reg) {
+  const loc = String(reg.location || ''), m = loc.match(/[#&?]pagina=([a-z0-9-]+)/i), pag = m ? m[1].toLowerCase() : '';
+  for (const [sid, s] of Object.entries(SISTEMAS)) {
+    if (!loc.includes('/' + s.repo)) continue;
+    const p = PRESETS.find(x => x.sis === sid && x.paginas.includes(pag))
+      || PRESETS.find(x => x.sis === sid && norm(reg.name).includes(norm(x.nome.split('–')[0].trim()).replace(/s$/, '')));
+    if (p) return p;
+  }
+  return null;
+}
+function cfgDePreset(p) {
+  const s = SISTEMAS[p.sis];
+  return { tipo: 'firestore', preset: p.id, nomeSistema: s.nome, url: s.url, fb: s.fb, doc: s.doc, campoJson: s.campoJson, blobs: s.blobs,
+    lista: p.lista, campoId: p.campoId, campoTitulo: p.campoTitulo, campoDescricao: p.campoDescricao || '', campoData: p.campoData, cond: p.cond || { tipo: '' }, automatico: true };
+}
+const fonteDe = reg => S.config.fontes[reg.id] || null;
+
+/* =====================================================================================
+   LEITURA DA ORIGEM E CÁLCULO DA RETENÇÃO
+   ===================================================================================== */
+async function lerDocOrigem(cfg, cache) {
+  const chave = cfg.fb.projectId + '|' + cfg.doc;
+  if (cache && cache.has(chave)) return cache.get(chave);
+  const p = (async () => {
+    const fdb = fonteDb(cfg.fb), snap = await S.F.getDocFromServer(S.F.doc(fdb, cfg.doc));
+    if (!snap.exists()) throw new Error('Documento "' + cfg.doc + '" não encontrado no sistema de origem.');
+    const data = snap.data();
+    const raw = cfg.campoJson ? JSON.parse(data[cfg.campoJson] || '{}') : data;
+    return raw;
+  })();
+  if (cache) cache.set(chave, p);
+  return p;
+}
+function listaDe(raw, cfg) { let v = raw; for (const k of String(cfg.lista).split('.')) { if (v == null) break; v = v[k]; } return Array.isArray(v) ? v : null; }
+function condOk(x, cond) {
+  if (!cond || !cond.tipo) return true;
+  const v = pick(x, cond.campo);
+  if (cond.tipo === 'preenchido') return v !== undefined;
+  if (cond.tipo === 'diferente') return norm(v) !== norm(cond.valor);
+  if (cond.tipo === 'igual') return norm(v) === norm(cond.valor);
+  return true;
+}
+function classificar(reg, cfg, x) {
+  const ret = lerRetencao(reg.retention);
+  const id = String(pick(x, cfg.campoId || 'id') ?? '');
+  const base = paraData(pick(x, cfg.campoData));
+  const venc = somaRet(base, ret);
+  const ativo = !condOk(x, cfg.cond);
+  const h = hoje0(), aviso = new Date(h); aviso.setDate(aviso.getDate() + (+S.config.avisoDias || 90));
+  let st = 'vigente';
+  if (ativo) st = 'em-uso'; else if (!ret.ok) st = ret.permanente ? 'permanente' : 'sem-prazo'; else if (!base) st = 'sem-data';
+  else if (venc <= h) st = 'vencido'; else if (venc <= aviso) st = 'proximo';
+  const titulo = pick(x, cfg.campoTitulo); const desc = pick(x, cfg.campoDescricao);
+  return { regId: reg.id, id, titulo: typeof titulo === 'object' ? JSON.stringify(titulo) : String(titulo ?? id), descricao: typeof desc === 'object' ? '' : String(desc ?? ''), base, venc, st, raw: x };
+}
+async function verificarRegistro(reg, cache) {
+  const cfg = fonteDe(reg);
+  if (!cfg || cfg.tipo !== 'firestore') { S.origem.delete(reg.id); return null; }
+  try {
+    const raw = await lerDocOrigem(cfg, cache);
+    const arr = listaDe(raw, cfg);
+    if (!arr) throw new Error('A lista "' + cfg.lista + '" não existe no sistema de origem.');
+    const itens = arr.filter(x => x && typeof x === 'object').map(x => classificar(reg, cfg, x));
+    const r = { em: Date.now(), erro: null, itens };
+    S.origem.set(reg.id, r); return r;
+  } catch (e) { const r = { em: Date.now(), erro: erroMsg(e), itens: [] }; S.origem.set(reg.id, r); return r; }
+}
+async function verificarTodas({ automatico = false } = {}) {
+  if (S.verificando) return; S.verificando = true; statusAuto(); render();
+  const cache = new Map();
+  try {
+    for (const reg of S.registros) await verificarRegistro(reg, cache);
+    // registros gravados no acervo cuja remoção da origem ficou pendente
+    await concluirPendentes(cache);
+    if (automatico && podeGerir() && S.config.auto !== false) await transferirVencidos({ automatico: true });
+  } finally { S.verificando = false; S.ultimaVerif = Date.now(); statusAuto(); render(); }
+}
+async function concluirPendentes() {
+  const pend = [...S.acervo.values()].filter(a => a.origem === 'sistema' && a.removidoDaOrigem === false && !a.eliminado);
+  if (!pend.length || !podeGerir()) return;
+  for (const a of pend) {
+    const o = S.origem.get(a.registroId);
+    if (!o || o.erro) continue;
+    const ainda = o.itens.some(i => i.id === a.origemId);
+    if (!ainda) { try { await S.F.updateDoc(D('arquivo_morto', a.id), { removidoDaOrigem: true }); } catch (e) {} }
+  }
+}
+
+/* =====================================================================================
+   TRANSFERÊNCIA: copia para o acervo → confere → remove da origem → registra
+   ===================================================================================== */
+const BLOB_RE = /"sstblob:([0-9a-f]{16,64})"/g;
+async function buscarBlobs(cfg, raw) {
+  const json = JSON.stringify(raw), ids = new Set(); let m;
+  BLOB_RE.lastIndex = 0; while ((m = BLOB_RE.exec(json))) ids.add(m[1]);
+  const out = {}; if (!ids.size || !cfg.blobs || !cfg.blobs.length) return out;
+  const fdb = fonteDb(cfg.fb), F = S.F;
+  for (const id of ids) {
+    for (const col of cfg.blobs) {
+      try {
+        const meta = await F.getDoc(F.doc(fdb, col, 'sstblob_' + id)); if (!meta.exists()) continue;
+        const md = meta.data(); let v = '';
+        if (!md.chunks) v = String(md.data || '');
+        else { const ps = await Promise.all(Array.from({ length: md.chunks }, (_, i) => F.getDoc(F.doc(fdb, col, 'sstblob_' + id + '__' + i)))); v = ps.map(p => p.exists() ? String(p.data().data || '') : '').join(''); }
+        out[id] = v; break;
+      } catch (e) {}
+    }
+  }
+  return out;
+}
+// nomes das pessoas, espaços, empresas… citados pelo registro (ex.: supervisorId → "João Silva"),
+// guardados junto para o registro continuar legível mesmo se o cadastro sair do sistema de origem
+function indiceNomes(raw) {
+  const idx = new Map();
+  for (const [k, v] of Object.entries(raw || {})) {
+    if (!Array.isArray(v) || k === 'usersDb') continue;
+    for (const x of v) {
+      if (!x || typeof x !== 'object' || x.id == null) continue;
+      const nome = [x.tag, x.nome || x.name || x.razaoSocial || x.titulo || x.curso || x.identificador].filter(Boolean).join(' · ');
+      if (nome && !idx.has(String(x.id))) idx.set(String(x.id), nome);
+    }
+  }
+  return idx;
+}
+function referenciasDe(reg, idx) {
+  const out = {}; if (!idx) return out;
+  const vis = o => { if (!o || typeof o !== 'object') return; for (const [k, v] of Object.entries(o)) {
+    if (/Ids?$/.test(k)) [].concat(v).forEach(x => { if ((typeof x === 'string' || typeof x === 'number') && idx.has(String(x))) out[String(x)] = idx.get(String(x)); });
+    else if (typeof v === 'object') vis(v); } };
+  vis(reg); return out;
+}
+async function gravarNoAcervo(meta, conteudo) {
+  const F = S.F, json = JSON.stringify(conteudo), hash = await sha256(json);
+  const n = Math.max(1, Math.ceil(json.length / PARTE));
+  for (let i = 0; i < n; i++) await F.setDoc(D('arquivo_conteudo', meta.id + '__' + i), { data: json.slice(i * PARTE, (i + 1) * PARTE), i, de: meta.id });
+  const doc = { ...meta, partes: n, hash, tamanho: new Blob([json]).size };
+  delete doc.id;
+  await F.setDoc(D('arquivo_morto', meta.id), doc);
+  // conferência: lê de volta do servidor e compara a assinatura
+  const volta = await lerConteudo({ id: meta.id, partes: n }, true);
+  if ((await sha256(volta)) !== hash) throw new Error('A cópia gravada no Arquivo Morto não confere com o original.');
+  return { hash, partes: n };
+}
+async function lerConteudo(a, doServidor) {
+  const F = S.F, get = doServidor ? F.getDocFromServer : F.getDoc;
+  const ps = await Promise.all(Array.from({ length: a.partes || 0 }, (_, i) => get(D('arquivo_conteudo', a.id + '__' + i))));
+  if (ps.some(p => !p.exists())) throw new Error('Conteúdo incompleto no servidor.');
+  return ps.map(p => p.data().data).join('');
+}
+async function log(acao, dados = {}) {
+  try { await S.F.addDoc(C('arquivo_log'), { acao, em: Date.now(), por: S.perfil.name || '', porUid: S.perfil.uid, ...dados }); } catch (e) { console.warn(e); }
+}
+async function transferir(reg, itens, { automatico = false } = {}) {
+  const cfg = fonteDe(reg); if (!cfg || !itens.length) return { ok: 0, falhas: 0 };
+  const F = S.F, ret = lerRetencao(reg.retention), gravados = [];
+  let falhas = 0, indice = null;
+  try { indice = indiceNomes(await lerDocOrigem(cfg)); } catch (e) { indice = null; }
+  // 1) cópia íntegra no acervo
+  for (const it of itens) {
+    const id = idDoc(reg.id + '__' + it.id);
+    const ja = S.acervo.get(id);
+    if (ja && !ja.eliminado && ja.hash) { gravados.push({ it, id }); continue; } // já está no acervo: falta só sair da origem
+    try {
+      const blobs = await buscarBlobs(cfg, it.raw);
+      const meta = {
+        id, origem: 'sistema', registroId: reg.id, registroCodigo: reg.code || '', registroNome: reg.name || '', departamento: reg.department || '',
+        responsavel: reg.owner || '', retencao: reg.retention || '', retencaoTexto: ret.texto, disposicao: reg.disposition || '',
+        sistema: cfg.nomeSistema || '', sistemaUrl: cfg.url || reg.location || '', projeto: cfg.fb.projectId, docOrigem: cfg.doc, lista: cfg.lista,
+        origemId: it.id, titulo: it.titulo, descricao: it.descricao, dataBase: iso(it.base), fimRetencao: iso(it.venc),
+        arquivadoEm: Date.now(), arquivadoPor: S.perfil.name || '', arquivadoPorUid: S.perfil.uid, automatico, removidoDaOrigem: false
+      };
+      await gravarNoAcervo(meta, { v: 1, registro: it.raw, blobs, referencias: referenciasDe(it.raw, indice) });
+      gravados.push({ it, id });
+    } catch (e) { falhas++; console.error(e); await log('falha', { registroCodigo: reg.code, titulo: it.titulo, detalhe: erroMsg(e) }); }
+  }
+  if (!gravados.length) return { ok: 0, falhas };
+  // 2) remove da origem numa única transação (só o que já está salvo no acervo) e deixa a marca de transferido,
+  //    para que um aparelho com dados antigos não traga o registro de volta
+  const ids = new Set(gravados.map(g => g.it.id)), fdb = fonteDb(cfg.fb), ref = F.doc(fdb, cfg.doc), hojeTxt = iso(new Date());
+  try {
+    await F.runTransaction(fdb, async tx => {
+      const snap = await tx.get(ref); if (!snap.exists()) throw new Error('Origem indisponível.');
+      const data = snap.data(), raw = cfg.campoJson ? JSON.parse(data[cfg.campoJson] || '{}') : data;
+      const arr = listaDe(raw, cfg) || [];
+      const fica = arr.filter(x => !ids.has(String(pick(x, cfg.campoId || 'id') ?? '')));
+      let alvo = raw; const ks = cfg.lista.split('.'); for (const k of ks.slice(0, -1)) alvo = alvo[k]; alvo[ks[ks.length - 1]] = fica;
+      if (!raw.arquivoMorto || typeof raw.arquivoMorto !== 'object') raw.arquivoMorto = {};
+      if (!raw.arquivoMorto[cfg.lista] || typeof raw.arquivoMorto[cfg.lista] !== 'object') raw.arquivoMorto[cfg.lista] = {};
+      ids.forEach(i => { raw.arquivoMorto[cfg.lista][i] = hojeTxt; });
+      if (cfg.campoJson) tx.update(ref, { [cfg.campoJson]: JSON.stringify(raw), updatedAt: F.serverTimestamp() });
+      else tx.update(ref, { [cfg.lista]: fica, arquivoMorto: raw.arquivoMorto });
+    });
+    const b = F.writeBatch(S.db); gravados.forEach(g => b.update(D('arquivo_morto', g.id), { removidoDaOrigem: true })); await b.commit();
+  } catch (e) {
+    console.error(e); toast('Registros copiados para o acervo, mas não foi possível retirá-los da origem: ' + erroMsg(e) + '. Nova tentativa na próxima verificação.', 'warning', 9000);
+    await log('falha', { registroCodigo: reg.code, detalhe: 'Remoção da origem: ' + erroMsg(e) });
+  }
+  await log(automatico ? 'transferencia-automatica' : 'transferencia', { registroId: reg.id, registroCodigo: reg.code || '', registroNome: reg.name || '', sistema: cfg.nomeSistema || '', qtd: gravados.length, itens: gravados.slice(0, 50).map(g => g.it.titulo) });
+  // retira da lista local
+  const o = S.origem.get(reg.id); if (o) o.itens = o.itens.filter(i => !ids.has(i.id));
+  return { ok: gravados.length, falhas };
+}
+async function transferirVencidos({ automatico = false, regIds = null } = {}) {
+  if (S.executando) return; S.executando = true; statusAuto();
+  let tot = 0, fal = 0;
+  try {
+    if (automatico) {
+      // evita que dois aparelhos façam a mesma transferência ao mesmo tempo
+      const ok = await S.F.runTransaction(S.db, async tx => {
+        const r = D('sistema', 'arquivo_exec'), s = await tx.get(r), d = s.exists() ? s.data() : {};
+        if (d.em && Date.now() - d.em < 5 * 60 * 1000 && d.uid !== S.perfil.uid) return false;
+        tx.set(r, { em: Date.now(), uid: S.perfil.uid, por: S.perfil.name || '' }); return true;
+      }).catch(() => true);
+      if (!ok) return;
+    }
+    for (const reg of S.registros) {
+      if (regIds && !regIds.includes(reg.id)) continue;
+      const cfg = fonteDe(reg); if (!cfg || cfg.tipo !== 'firestore') continue;
+      if (automatico && cfg.automatico === false) continue;
+      const o = S.origem.get(reg.id); if (!o || o.erro) continue;
+      const venc = o.itens.filter(i => i.st === 'vencido'); if (!venc.length) continue;
+      const r = await transferir(reg, venc, { automatico }); tot += r.ok; fal += r.falhas;
+    }
+    if (tot) toast(tot + (tot > 1 ? ' registros transferidos' : ' registro transferido') + ' para o Arquivo Morto.', 'success', 6000);
+    if (fal) toast(fal + ' registro(s) não puderam ser transferidos. Veja o Histórico.', 'error', 8000);
+    if (!automatico && !tot && !fal) toast('Nenhum registro com retenção vencida para transferir.', 'info');
+  } finally { S.executando = false; statusAuto(); render(); }
+}
+
+/* =====================================================================================
+   RESTAURAR À ORIGEM / ELIMINAR (somente Administrador)
+   ===================================================================================== */
+async function restaurar(a) {
+  const reg = S.registros.find(r => r.id === a.registroId) || {}; const cfg = fonteDe(reg) || null;
+  if (!cfg || cfg.tipo !== 'firestore' || cfg.fb.projectId !== a.projeto) throw new Error('A conexão com o sistema de origem deste registro não está configurada.');
+  const conteudo = JSON.parse(await lerConteudo(a, true));
+  const F = S.F, fdb = fonteDb(cfg.fb), ref = F.doc(fdb, cfg.doc);
+  await F.runTransaction(fdb, async tx => {
+    const snap = await tx.get(ref); if (!snap.exists()) throw new Error('Origem indisponível.');
+    const data = snap.data(), raw = cfg.campoJson ? JSON.parse(data[cfg.campoJson] || '{}') : data;
+    let arr = listaDe(raw, cfg); if (!arr) { arr = []; let alvo = raw; const ks = cfg.lista.split('.'); for (const k of ks.slice(0, -1)) alvo = alvo[k] ||= {}; alvo[ks[ks.length - 1]] = arr; }
+    if (!arr.some(x => String(pick(x, cfg.campoId || 'id')) === a.origemId)) arr.push(conteudo.registro);
+    if (raw.arquivoMorto && raw.arquivoMorto[cfg.lista]) delete raw.arquivoMorto[cfg.lista][a.origemId];
+    if (cfg.campoJson) tx.update(ref, { [cfg.campoJson]: JSON.stringify(raw), updatedAt: F.serverTimestamp() });
+    else tx.update(ref, { [cfg.lista]: arr, arquivoMorto: raw.arquivoMorto || {} });
+  });
+  for (let i = 0; i < (a.partes || 0); i++) await F.deleteDoc(D('arquivo_conteudo', a.id + '__' + i));
+  await F.deleteDoc(D('arquivo_morto', a.id));
+  await log('restauracao', { registroCodigo: a.registroCodigo, registroNome: a.registroNome, titulo: a.titulo, sistema: a.sistema });
+}
+async function eliminar(a, motivo) {
+  const F = S.F;
+  for (let i = 0; i < (a.partes || 0); i++) await F.deleteDoc(D('arquivo_conteudo', a.id + '__' + i));
+  await F.updateDoc(D('arquivo_morto', a.id), { partes: 0, eliminado: { em: Date.now(), por: S.perfil.name || '', motivo } });
+  await log('eliminacao', { registroCodigo: a.registroCodigo, registroNome: a.registroNome, titulo: a.titulo, detalhe: motivo });
+}
+
+/* =====================================================================================
+   ARQUIVAMENTO MANUAL (registros físicos ou de sistemas sem conexão)
+   ===================================================================================== */
+const lerArquivo = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
+
+/* =====================================================================================
+   INTERFACE
+   ===================================================================================== */
+const NAV = [
+  { id: 'painel', nome: 'Painel', ico: 'painel', sub: 'Registros da Lista Mestra, retenção e conexões com os sistemas' },
+  { id: 'fila', nome: 'Retenção na origem', ico: 'fila', sub: 'Registros que ainda estão nos sistemas e quando vencem' },
+  { id: 'acervo', nome: 'Acervo', ico: 'acervo', sub: 'Registros guardados no Arquivo Morto Digital' },
+  { id: 'hist', nome: 'Histórico', ico: 'hist', sub: 'Trilha de auditoria: transferências, restaurações e eliminações' },
+  { id: 'cfg', nome: 'Configurações', ico: 'cfg', sub: 'Transferência automática e conexões' }
+];
+function contagens() {
+  let venc = 0, prox = 0, origem = 0;
+  for (const o of S.origem.values()) for (const i of o.itens) { if (i.st === 'em-uso') continue; origem++; if (i.st === 'vencido') venc++; else if (i.st === 'proximo') prox++; }
+  const acv = [...S.acervo.values()];
+  return { venc, prox, origem, acervo: acv.filter(a => !a.eliminado).length, elim: acv.filter(a => a.eliminado).length };
+}
+function statusAuto() {
+  const d = $('#autoDot'), t = $('#autoTxt'); if (!d) return;
+  const on = S.config.auto !== false && podeGerir();
+  d.className = 'dot' + (S.executando || S.verificando ? ' run' : on ? '' : ' off');
+  t.textContent = S.executando ? 'Transferindo…' : S.verificando ? 'Verificando sistemas…' : on ? 'Transferência automática ativa' : (podeGerir() ? 'Transferência automática desligada' : 'Somente consulta');
+  $('#lastRun').textContent = S.ultimaVerif ? 'Última verificação: ' + fDH(S.ultimaVerif) : '—';
+}
+function render() {
+  if (!S.iniciado) return;
+  const c = contagens();
+  $('#nav').innerHTML = NAV.map(n => `<button class="${S.view === n.id ? 'on' : ''}" data-nav="${n.id}">${svg(n.ico)}<span>${n.nome}</span>${n.id === 'fila' && c.venc ? `<span class="cnt">${c.venc}</span>` : n.id === 'acervo' ? `<span class="cnt n">${c.acervo}</span>` : ''}</button>`).join('');
+  const nv = NAV.find(n => n.id === S.view); $('#pgTitle').textContent = nv.nome; $('#pgSub').textContent = nv.sub;
+  statusAuto();
+  const acts = [];
+  if (S.view === 'acervo') {
+    acts.push(`<button class="btn out" data-a="csv">${svg('csv')} CSV</button><button class="btn out" data-a="imprimirAcervo">${svg('print')} Imprimir</button>`);
+    if (podeGerir()) acts.push(`<button class="btn arq" data-a="manual">${svg('mais')} Arquivar manualmente</button>`);
+  } else if (S.view !== 'hist' && S.view !== 'cfg') {
+    acts.push(`<button class="btn out" data-a="verificar" ${S.verificando ? 'disabled' : ''}>${svg('ref')} ${S.verificando ? 'Verificando…' : 'Verificar sistemas'}</button>`);
+    if (podeGerir()) acts.push(`<button class="btn arq" data-a="transferirTudo" ${S.executando || !c.venc ? 'disabled' : ''}>${svg('mover')} Transferir vencidos${c.venc ? ' (' + c.venc + ')' : ''}</button>`);
+  }
+  $('#topActs').innerHTML = acts.join('');
+  const v = $('#view');
+  if (S.view === 'painel') v.innerHTML = vPainel(c);
+  else if (S.view === 'fila') v.innerHTML = vFila();
+  else if (S.view === 'acervo') v.innerHTML = vAcervo();
+  else if (S.view === 'hist') v.innerHTML = vHist();
+  else v.innerHTML = vCfg();
+}
+
+function badgeSt(st) {
+  return ({ vencido: '<span class="b b-er">Retenção vencida</span>', proximo: '<span class="b b-wa">Vence em breve</span>', vigente: '<span class="b b-ok">Em retenção</span>',
+    'em-uso': '<span class="b b-bl">Em uso (aberto)</span>', 'sem-data': '<span class="b b-ne">Sem data base</span>', permanente: '<span class="b b-ne">Retenção permanente</span>', 'sem-prazo': '<span class="b b-ne">Prazo não reconhecido</span>' })[st] || st;
+}
+function vPainel(c) {
+  const regs = S.registros;
+  const linhas = regs.map(reg => {
+    const cfg = fonteDe(reg), ret = lerRetencao(reg.retention), o = S.origem.get(reg.id);
+    const arq = [...S.acervo.values()].filter(a => a.registroId === reg.id && !a.eliminado).length;
+    let con;
+    if (!cfg) { const sug = sugerirPreset(reg); con = `<span class="b b-ne">Sem conexão</span>${sug ? `<div class="sm mut" style="margin-top:3px">Sugestão: ${esc(sug.nome)}</div>` : ''}`; }
+    else if (cfg.tipo === 'manual') con = '<span class="b b-ar">Arquivamento manual</span>';
+    else if (o && o.erro) con = `<span class="b b-er" title="${esc(o.erro)}">Erro na conexão</span><div class="sm" style="color:var(--er);margin-top:3px;max-width:240px">${esc(o.erro)}</div>`;
+    else con = `<span class="b b-ok">Conectado</span><div class="sm mut" style="margin-top:3px">${esc(cfg.nomeSistema || '')} · ${esc(cfg.lista)}</div>`;
+    const it = o && !o.erro ? o.itens.filter(i => i.st !== 'em-uso') : null;
+    const emUso = o && !o.erro ? o.itens.length - it.length : 0;
+    const nv = it ? it.filter(i => i.st === 'vencido').length : 0, np = it ? it.filter(i => i.st === 'proximo').length : 0;
+    return `<tr>
+      <td><span class="code">${esc(reg.code || '—')}</span></td>
+      <td><b>${esc(reg.name || '')}</b><div class="sm mut">${esc(reg.department || '')}${reg.owner ? ' · ' + esc(reg.owner) : ''}</div></td>
+      <td class="nw">${ret.ok ? esc(reg.retention) : `<span class="mut">${esc(reg.retention || '—')}</span><div class="sm" style="color:var(--wa)">${esc(ret.texto)}</div>`}<div class="sm mut">${esc(reg.disposition || '')}</div></td>
+      <td>${con}</td>
+      <td class="r nw">${it ? `<b>${it.length}</b>${emUso ? `<div class="sm mut">+${emUso} em uso</div>` : ''}` : '<span class="mut">—</span>'}</td>
+      <td class="r nw">${nv ? `<span class="b b-er">${nv}</span>` : it ? '0' : '—'}${np ? `<div style="margin-top:3px"><span class="b b-wa">${np} em breve</span></div>` : ''}</td>
+      <td class="r"><b>${arq}</b></td>
+      <td><div class="acts">${podeGerir() ? `<button class="btn out sm" data-a="conectar" data-id="${esc(reg.id)}">${svg('link', 'style="width:14px;height:14px"')} ${cfg ? 'Conexão' : 'Conectar'}</button>` : ''}
+        ${cfg && cfg.tipo === 'firestore' ? `<button class="btn out sm" data-a="verFila" data-id="${esc(reg.id)}">Ver itens</button>` : ''}
+        ${podeGerir() && nv ? `<button class="btn arq sm" data-a="transferirReg" data-id="${esc(reg.id)}">Transferir ${nv}</button>` : ''}</div></td>
+    </tr>`;
+  }).join('');
+  return `
+  <div class="info">${svg('acervo', 'style="color:var(--arq);margin-top:2px"')}<p>Os <b>tipos de registro</b> e o <b>tempo de retenção</b> vêm do <b>Controle de Registros</b> da <a href="${esc(LISTA_MESTRA_URL)}" target="_blank" rel="noopener">Lista Mestra</a>.
+    Quando a retenção de um registro termina, ele é <b>copiado</b> para o Arquivo Morto Digital, a cópia é <b>conferida</b> (assinatura SHA-256) e só então ele <b>sai do sistema de origem</b>.</p></div>
+  <div class="kpis">
+    <div class="kpi clk" data-nav="painel"><div><div class="l">Tipos de registro</div><div class="v">${regs.length}</div><div class="s">${regs.filter(r => fonteDe(r)).length} conectados</div></div><div class="i i-b">${svg('doc')}</div></div>
+    <div class="kpi clk" data-nav="fila" data-f="vencido"><div><div class="l">Retenção vencida</div><div class="v" style="color:${c.venc ? 'var(--er)' : 'inherit'}">${c.venc}</div><div class="s">Aguardando transferência</div></div><div class="i i-r">${svg('alerta')}</div></div>
+    <div class="kpi clk" data-nav="fila" data-f="proximo"><div><div class="l">Vencem em ${+S.config.avisoDias || 90} dias</div><div class="v">${c.prox}</div><div class="s">${c.origem} na origem</div></div><div class="i i-a">${svg('fila')}</div></div>
+    <div class="kpi clk" data-nav="acervo"><div><div class="l">No Arquivo Morto</div><div class="v">${c.acervo}</div><div class="s">${c.elim ? c.elim + ' eliminados (termo)' : 'Guardados com integridade'}</div></div><div class="i i-g">${svg('acervo')}</div></div>
+  </div>
+  <div class="panel">
+    <div class="ph"><h3>Registros da Lista Mestra<small>Conecte cada tipo de registro ao sistema onde ele é gerado para a transferência acontecer sozinha.</small></h3></div>
+    ${regs.length ? `<div class="tw"><table class="t"><thead><tr><th>Código</th><th>Registro</th><th>Retenção / Disposição</th><th>Conexão com o sistema</th><th class="r">Na origem</th><th class="r">Vencidos</th><th class="r">Arquivados</th><th class="r">Ações</th></tr></thead><tbody>${linhas}</tbody></table></div>`
+      : `<div class="empty"><b>Nenhum registro cadastrado na Lista Mestra</b>Cadastre os registros em <i>Controle de Registros</i> na <a href="${esc(LISTA_MESTRA_URL)}" target="_blank" rel="noopener">Lista Mestra</a>, com o tempo de retenção.</div>`}
+  </div>
+  <div class="panel"><div class="ph"><h3>Como funciona</h3></div>
+    <div class="steps">
+      <div class="step"><b><span class="n">1</span>Lista Mestra</b>Cada registro tem meio, local, tempo de retenção e disposição final.</div>
+      <div class="step"><b><span class="n">2</span>Conexão</b>O tipo de registro é ligado ao sistema de origem (ex.: PETs do Sistema SST).</div>
+      <div class="step"><b><span class="n">3</span>Retenção</b>Para cada registro: data base + tempo de retenção = fim da retenção.</div>
+      <div class="step"><b><span class="n">4</span>Arquivo Morto</b>Vencido: copiado, conferido e retirado da origem. Tudo fica no Histórico.</div>
+    </div></div>`;
+}
+function itensFila() {
+  const f = S.filtros, q = norm(f.qf || ''), out = [];
+  for (const reg of S.registros) {
+    const o = S.origem.get(reg.id); if (!o || o.erro) continue;
+    if (f.reg && f.reg !== reg.id) continue;
+    for (const i of o.itens) {
+      if (f.st ? i.st !== f.st : i.st === 'em-uso') continue;
+      if (q && !norm([i.titulo, i.descricao, reg.code, reg.name].join(' ')).includes(q)) continue;
+      out.push({ reg, i });
+    }
+  }
+  return out.sort((a, b) => (a.i.venc ? a.i.venc.getTime() : 9e15) - (b.i.venc ? b.i.venc.getTime() : 9e15));
+}
+function vFila() {
+  const f = S.filtros, lista = itensFila(), h = hoje0().getTime();
+  const conectados = S.registros.filter(r => (fonteDe(r) || {}).tipo === 'firestore');
+  const selec = lista.filter(x => x.i.st === 'vencido' && S.sel.has(x.reg.id + '|' + x.i.id));
+  const erros = [...S.origem.entries()].filter(([, o]) => o.erro);
+  return `
+  ${erros.length ? `<div class="info" style="border-left-color:#dc2626">${svg('alerta', 'style="color:#dc2626"')}<p>${erros.map(([id, o]) => { const r = S.registros.find(x => x.id === id) || {}; return `<b>${esc(r.code || '')}</b>: ${esc(o.erro)}`; }).join('<br>')}</p></div>` : ''}
+  <div class="panel">
+    <div class="ph"><h3>Registros nos sistemas de origem<small>${S.ultimaVerif ? 'Verificado em ' + fDH(S.ultimaVerif) : 'Ainda não verificado'} · ${conectados.length} tipo(s) conectado(s)</small></h3>
+      ${podeGerir() && selec.length ? `<button class="btn arq" data-a="transferirSel">${svg('mover')} Transferir selecionados (${selec.length})</button>` : ''}</div>
+    <div class="filters">
+      <input class="fc s" id="qf" placeholder="🔍 Pesquisar identificação, descrição ou registro…" value="${esc(f.qf || '')}">
+      <select class="fc" id="fReg"><option value="">Todos os registros</option>${conectados.map(r => `<option value="${esc(r.id)}" ${f.reg === r.id ? 'selected' : ''}>${esc(r.code)} · ${esc(r.name)}</option>`).join('')}</select>
+      <select class="fc" id="fSt"><option value="">Todas as situações (exceto em uso)</option>${[['vencido', 'Retenção vencida'], ['proximo', 'Vence em breve'], ['vigente', 'Em retenção'], ['em-uso', 'Em uso (aberto)'], ['sem-data', 'Sem data base']].map(([k, l]) => `<option value="${k}" ${f.st === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <button class="btn out" data-a="limparF">Limpar</button>
+    </div>
+    ${lista.length ? `<div class="tw"><table class="t"><thead><tr>${podeGerir() ? '<th style="width:30px"><input type="checkbox" id="selAll"></th>' : ''}<th>Registro</th><th>Identificação</th><th>Data base</th><th>Fim da retenção</th><th>Situação</th><th class="r">Ações</th></tr></thead><tbody>
+      ${lista.slice(0, 1500).map(({ reg, i }) => {
+        const k = reg.id + '|' + i.id, dias = i.venc ? Math.round((i.venc.getTime() - h) / 864e5) : null;
+        const total = i.base && i.venc ? i.venc - i.base : 0, pct = total ? Math.min(100, Math.max(0, (h - i.base) / total * 100)) : 0;
+        return `<tr>
+        ${podeGerir() ? `<td>${i.st === 'vencido' ? `<input type="checkbox" data-sel="${esc(k)}" ${S.sel.has(k) ? 'checked' : ''}>` : ''}</td>` : ''}
+        <td><span class="code">${esc(reg.code)}</span><div class="sm mut" style="margin-top:3px">${esc(reg.name)}</div></td>
+        <td><b>${esc(i.titulo)}</b>${i.descricao ? `<div class="sm mut">${esc(i.descricao.slice(0, 140))}</div>` : ''}</td>
+        <td class="nw">${fData(i.base)}</td>
+        <td class="nw">${fData(i.venc)}${dias != null ? `<div class="sm ${dias < 0 ? '' : 'mut'}" style="${dias < 0 ? 'color:var(--er)' : ''}">${dias < 0 ? 'há ' + (-dias) + ' dias' : dias === 0 ? 'hoje' : 'em ' + dias + ' dias'}</div>` : ''}${total ? `<div class="bar" style="margin-top:4px"><i style="width:${pct}%"></i></div>` : ''}</td>
+        <td>${badgeSt(i.st)}</td>
+        <td><div class="acts"><button class="btn out sm" data-a="verOrigem" data-id="${esc(k)}">Ver</button>${podeGerir() && i.st === 'vencido' ? `<button class="btn arq sm" data-a="transferir1" data-id="${esc(k)}">Transferir</button>` : ''}</div></td></tr>`;
+      }).join('')}</tbody></table></div>`
+      : `<div class="empty"><b>${conectados.length ? 'Nenhum registro nesta situação' : 'Nenhum tipo de registro conectado'}</b>${conectados.length ? 'Ajuste os filtros ou clique em <i>Verificar sistemas</i>.' : 'No Painel, clique em <i>Conectar</i> no registro desejado.'}</div>`}
+  </div>`;
+}
+function itensAcervo() {
+  const f = S.filtros, q = norm(f.qa || '');
+  return [...S.acervo.values()].filter(a => {
+    if (f.ra && a.registroId !== f.ra) return false;
+    if (f.ano && String(a.fimRetencao || '').slice(0, 4) !== f.ano && new Date(a.arquivadoEm).getFullYear() + '' !== f.ano) return false;
+    if (f.el === 'ativos' && a.eliminado) return false; if (f.el === 'elim' && !a.eliminado) return false;
+    if (q && !norm([a.titulo, a.descricao, a.registroCodigo, a.registroNome, a.sistema, a.arquivadoPor, a.localFisico].join(' ')).includes(q)) return false;
+    return true;
+  }).sort((a, b) => b.arquivadoEm - a.arquivadoEm);
+}
+function vAcervo() {
+  const f = S.filtros, lista = itensAcervo(), todos = [...S.acervo.values()];
+  const regs = [...new Map(todos.map(a => [a.registroId, a])).values()];
+  const anos = [...new Set(todos.map(a => new Date(a.arquivadoEm).getFullYear()))].sort((a, b) => b - a);
+  return `<div class="panel">
+    <div class="filters">
+      <input class="fc s" id="qa" placeholder="🔍 Pesquisar identificação, registro, sistema ou responsável…" value="${esc(f.qa || '')}">
+      <select class="fc" id="fRa"><option value="">Todos os registros</option>${regs.map(a => `<option value="${esc(a.registroId)}" ${f.ra === a.registroId ? 'selected' : ''}>${esc(a.registroCodigo)} · ${esc(a.registroNome)}</option>`).join('')}</select>
+      <select class="fc" id="fAno"><option value="">Todos os anos</option>${anos.map(y => `<option ${f.ano == y ? 'selected' : ''}>${y}</option>`).join('')}</select>
+      <select class="fc" id="fEl"><option value="">Guardados e eliminados</option><option value="ativos" ${f.el === 'ativos' ? 'selected' : ''}>Somente guardados</option><option value="elim" ${f.el === 'elim' ? 'selected' : ''}>Somente eliminados</option></select>
+      <button class="btn out" data-a="limparA">Limpar</button>
+    </div>
+    ${lista.length ? `<div class="tw"><table class="t"><thead><tr><th>Registro</th><th>Identificação</th><th>Origem</th><th>Data base</th><th>Fim da retenção</th><th>Arquivado em</th><th>Situação</th><th class="r">Ações</th></tr></thead><tbody>
+      ${lista.map(a => `<tr>
+        <td><span class="code">${esc(a.registroCodigo || '—')}</span><div class="sm mut" style="margin-top:3px">${esc(a.registroNome || '')}</div></td>
+        <td><b>${esc(a.titulo || a.origemId)}</b>${a.descricao ? `<div class="sm mut">${esc(String(a.descricao).slice(0, 120))}</div>` : ''}</td>
+        <td class="sm">${a.origem === 'manual' ? `<span class="b b-ar">Manual</span>${a.localFisico ? `<div class="mut" style="margin-top:3px">📦 ${esc(a.localFisico)}</div>` : ''}` : esc(a.sistema || '')}</td>
+        <td class="nw">${a.dataBase ? fData(paraData(a.dataBase)) : '—'}</td>
+        <td class="nw">${a.fimRetencao ? fData(paraData(a.fimRetencao)) : '—'}</td>
+        <td class="nw">${fDH(a.arquivadoEm)}<div class="sm mut">${esc(a.arquivadoPor || '')}${a.automatico ? ' · automático' : ''}</div></td>
+        <td>${a.eliminado ? '<span class="b b-ne">Eliminado</span>' : a.removidoDaOrigem === false ? '<span class="b b-wa">Saindo da origem</span>' : '<span class="b b-ok">Guardado</span>'}</td>
+        <td><div class="acts"><button class="btn out sm" data-a="abrir" data-id="${esc(a.id)}">Abrir</button></div></td></tr>`).join('')}
+      </tbody></table></div>`
+      : `<div class="empty"><b>${todos.length ? 'Nada encontrado' : 'O Arquivo Morto está vazio'}</b>${todos.length ? 'Ajuste a pesquisa ou os filtros.' : 'Os registros aparecem aqui quando a retenção termina e eles são transferidos dos sistemas.'}</div>`}
+  </div>`;
+}
+const ACOES = { transferencia: ['Transferência', 'b-ar'], 'transferencia-automatica': ['Transferência automática', 'b-ar'], manual: ['Arquivamento manual', 'b-ar'], restauracao: ['Restauração à origem', 'b-bl'], eliminacao: ['Eliminação (termo)', 'b-ne'], conexao: ['Conexão', 'b-bl'], config: ['Configuração', 'b-bl'], falha: ['Falha', 'b-er'] };
+function vHist() {
+  const q = norm(S.filtros.qh || '');
+  const l = S.log.filter(x => !q || norm([x.acao, x.registroCodigo, x.registroNome, x.titulo, x.por, x.detalhe, (x.itens || []).join(' ')].join(' ')).includes(q));
+  return `<div class="panel"><div class="filters"><input class="fc s" id="qh" placeholder="🔍 Pesquisar no histórico…" value="${esc(S.filtros.qh || '')}"></div>
+    ${l.length ? `<div class="tw"><table class="t"><thead><tr><th>Data e hora</th><th>Ação</th><th>Registro</th><th>Detalhes</th><th>Por</th></tr></thead><tbody>
+    ${l.map(x => { const [n, c] = ACOES[x.acao] || [x.acao, 'b-ne']; return `<tr><td class="nw">${fDH(x.em)}</td><td><span class="b ${c}">${esc(n)}</span></td>
+      <td>${x.registroCodigo ? `<span class="code">${esc(x.registroCodigo)}</span>` : ''}<div class="sm mut">${esc(x.registroNome || '')}</div></td>
+      <td class="sm">${x.qtd ? `<b>${x.qtd} registro(s)</b> de ${esc(x.sistema || '')}<div class="mut">${esc((x.itens || []).join(', ')).slice(0, 400)}</div>` : ''}${x.titulo ? `<b>${esc(x.titulo)}</b>` : ''}${x.detalhe ? `<div class="mut">${esc(x.detalhe)}</div>` : ''}</td>
+      <td class="nw">${esc(x.por || '')}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty"><b>Sem registros no histórico</b></div>'}</div>`;
+}
+function vCfg() {
+  const g = podeGerir();
+  return `<div class="panel"><div class="ph"><h3>Transferência automática</h3></div>
+    <div class="sw"><div class="tx"><b>Transferir automaticamente os registros com retenção vencida</b><span>Executada quando um Administrador ou Master abre o Arquivo Morto e a cada 30 minutos enquanto ele estiver aberto.</span></div>
+      <label class="tg"><input type="checkbox" id="cAuto" ${S.config.auto !== false ? 'checked' : ''} ${g ? '' : 'disabled'}><span></span></label></div>
+    <div class="sw"><div class="tx"><b>Aviso de vencimento próximo</b><span>Quantos dias antes do fim da retenção o registro aparece como "Vence em breve".</span></div>
+      <input class="fc" type="number" min="1" max="730" id="cAviso" value="${+S.config.avisoDias || 90}" style="width:100px" ${g ? '' : 'disabled'}></div>
+  </div>
+  <div class="panel"><div class="ph"><h3>Conexões configuradas<small>Cada tipo de registro da Lista Mestra ligado ao sistema onde é gerado.</small></h3></div>
+    ${Object.keys(S.config.fontes).length ? `<div class="tw"><table class="t"><thead><tr><th>Registro</th><th>Sistema</th><th>Onde ficam</th><th>Data base</th><th>Só quando</th><th>Automática</th><th class="r"></th></tr></thead><tbody>
+    ${Object.entries(S.config.fontes).map(([rid, c]) => { const r = S.registros.find(x => x.id === rid); return `<tr><td>${r ? `<span class="code">${esc(r.code)}</span> ${esc(r.name)}` : '<span class="mut">Registro excluído da Lista Mestra</span>'}</td>
+      <td>${c.tipo === 'manual' ? 'Arquivamento manual' : esc(c.nomeSistema || c.fb?.projectId || '')}</td><td class="sm">${c.tipo === 'firestore' ? `<code>${esc(c.doc)}</code> › <code>${esc(c.lista)}</code>` : '—'}</td>
+      <td class="sm"><code>${esc(c.campoData || '—')}</code></td><td class="sm">${c.cond && c.cond.tipo ? esc(c.cond.campo + ' ' + ({ diferente: '≠', igual: '=', preenchido: 'preenchido' })[c.cond.tipo] + ' ' + (c.cond.valor || '')) : '—'}</td>
+      <td>${c.tipo === 'firestore' ? (c.automatico !== false ? '<span class="b b-ok">Sim</span>' : '<span class="b b-ne">Não</span>') : '—'}</td>
+      <td class="r">${g && r ? `<button class="btn out sm" data-a="conectar" data-id="${esc(rid)}">Editar</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty"><b>Nenhuma conexão ainda</b>No Painel, clique em <i>Conectar</i> no registro desejado.</div>'}
+  </div>
+  <div class="panel"><div class="ph"><h3>Segurança e regras</h3></div><div class="mbd" style="font-size:.84rem;color:var(--tx2)">
+    <p style="margin-top:0">• O registro só sai do sistema de origem <b>depois</b> de gravado e conferido no Arquivo Morto (assinatura SHA-256 do conteúdo).</p>
+    <p>• No sistema de origem fica uma marca de "transferido", para que um computador com a tela aberta há muito tempo não traga o registro de volta.</p>
+    <p>• <b>Usuários</b> consultam e imprimem. <b>Masters</b> também conectam sistemas, transferem e arquivam manualmente. <b>Administradores</b> também restauram à origem e eliminam (com termo e justificativa).</p>
+    <p style="margin-bottom:0">• Os acessos são os mesmos da Lista Mestra (<i>Usuários e Acessos</i>).</p></div></div>`;
+}
+
+/* ---------- Modais ---------- */
+function modal(html, { largo = false } = {}) {
+  const root = $('#modalRoot'); root.innerHTML = `<div class="mb" id="mb"><div class="mc ${largo ? 'w' : ''}" role="dialog" aria-modal="true">${html}</div></div>`;
+  $('#mb').addEventListener('mousedown', e => { if (e.target.id === 'mb') fechar(); });
+  return root.firstElementChild;
+}
+const fechar = () => { $('#modalRoot').innerHTML = ''; };
+const cab = t => `<div class="mh"><h2>${t}</h2><button class="btn out ic" data-a="fechar" aria-label="Fechar">${svg('x')}</button></div>`;
+function confirmar(titulo, texto, { ok = 'Confirmar', perigo = false, campo = null } = {}) {
+  return new Promise(res => {
+    const m = modal(`${cab(esc(titulo))}<div class="mbd"><p style="margin-top:0">${texto}</p>${campo ? `<div class="fg"><label class="lb">${esc(campo)} <span class="req">*</span></label><textarea class="fc" id="cfTx"></textarea></div>` : ''}</div>
+      <div class="mf"><button class="btn out" id="cfN">Cancelar</button><button class="btn ${perigo ? 'dan' : 'arq'}" id="cfS">${esc(ok)}</button></div>`);
+    m.querySelector('#cfN').onclick = () => { fechar(); res(false); };
+    m.querySelector('[data-a=fechar]').onclick = () => { fechar(); res(false); };
+    m.querySelector('#cfS').onclick = () => { if (campo) { const v = m.querySelector('#cfTx').value.trim(); if (!v) { toast('Preencha a justificativa.', 'warning'); return; } fechar(); res(v); } else { fechar(); res(true); } };
+  });
+}
+
+function modalConectar(reg) {
+  const atual = fonteDe(reg), sug = sugerirPreset(reg);
+  let cfg = atual ? JSON.parse(JSON.stringify(atual)) : sug ? cfgDePreset(sug) : null;
+  const modo = () => !cfg ? 'nenhum' : cfg.tipo === 'manual' ? 'manual' : cfg.preset && PRESETS.some(p => p.id === cfg.preset) ? cfg.preset : 'avancado';
+  const ret = lerRetencao(reg.retention);
+  const desenhar = () => {
+    const md = modo();
+    const m = modal(`${cab('Conexão do registro com o sistema de origem')}
+    <div class="mbd">
+      <div class="meta"><div><small>Registro</small><span><span class="code">${esc(reg.code)}</span> ${esc(reg.name)}</span></div>
+        <div><small>Retenção (Lista Mestra)</small><span>${esc(reg.retention || '—')} ${ret.ok ? `<span class="b b-ok">${esc(ret.texto)}</span>` : `<span class="b b-wa">${esc(ret.texto)}</span>`}</span></div>
+        <div><small>Local de armazenamento</small><span class="sm">${/^https?:/.test(reg.location || '') ? `<a href="${esc(reg.location)}" target="_blank" rel="noopener">${esc(reg.location)}</a>` : esc(reg.location || '—')}</span></div></div>
+      ${!ret.ok ? `<div class="test er" style="margin:0 0 12px">${ret.permanente ? 'Retenção permanente: os registros deste tipo nunca serão transferidos automaticamente.' : 'O tempo de retenção não foi reconhecido. Ajuste na Lista Mestra usando, por exemplo, "5 anos", "6 meses" ou "90 dias".'}</div>` : ''}
+      <div class="fg"><label class="lb">Onde os registros deste tipo são gerados?</label>
+        <select class="fc" id="cxModo">
+          <option value="nenhum" ${md === 'nenhum' ? 'selected' : ''}>— Sem conexão —</option>
+          <optgroup label="${esc(SISTEMAS.sst.nome)}">${PRESETS.filter(p => p.sis === 'sst').map(p => `<option value="${p.id}" ${md === p.id ? 'selected' : ''}>${esc(p.nome)}${sug && sug.id === p.id ? ' (sugerido)' : ''}</option>`).join('')}</optgroup>
+          <option value="avancado" ${md === 'avancado' ? 'selected' : ''}>Outro sistema (Firebase) — avançado</option>
+          <option value="manual" ${md === 'manual' ? 'selected' : ''}>Registro físico ou sem sistema — arquivamento manual</option>
+        </select>
+        ${sug && md === 'nenhum' ? `<div class="hint">Sugestão pelo local cadastrado na Lista Mestra: <b>${esc(sug.nome)}</b>.</div>` : ''}</div>
+      ${cfg && cfg.tipo === 'firestore' ? `
+      <div class="grid2">
+        <div class="fg"><label class="lb">Data base da retenção (campo)</label><input class="fc" id="cxData" value="${esc(cfg.campoData || '')}"><div class="hint">A retenção começa a contar desta data. Alternativas com "|": <code>closedAt|dataEmissao</code></div></div>
+        <div class="fg"><label class="lb">Só transferir quando</label><div style="display:flex;gap:6px"><input class="fc" id="cxCondCampo" placeholder="campo" value="${esc(cfg.cond?.campo || '')}" style="flex:1">
+          <select class="fc" id="cxCondTipo" style="flex:1"><option value="">(sempre)</option><option value="diferente" ${cfg.cond?.tipo === 'diferente' ? 'selected' : ''}>for diferente de</option><option value="igual" ${cfg.cond?.tipo === 'igual' ? 'selected' : ''}>for igual a</option><option value="preenchido" ${cfg.cond?.tipo === 'preenchido' ? 'selected' : ''}>estiver preenchido</option></select>
+          <input class="fc" id="cxCondValor" placeholder="valor" value="${esc(cfg.cond?.valor || '')}" style="flex:1"></div><div class="hint">Ex.: PET com situação diferente de "Ativa" (registros em uso não são arquivados).</div></div>
+      </div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:.84rem;margin-bottom:10px"><input type="checkbox" id="cxAuto" ${cfg.automatico !== false ? 'checked' : ''}> Transferir automaticamente quando a retenção vencer</label>
+      <details ${md === 'avancado' ? 'open' : ''}><summary class="sm" style="cursor:pointer;font-weight:600">Detalhes técnicos da conexão</summary><div class="adv">
+        <div class="grid2">
+          <div class="fg"><label class="lb">Nome do sistema</label><input class="fc" id="cxNome" value="${esc(cfg.nomeSistema || '')}"></div>
+          <div class="fg"><label class="lb">Endereço do sistema</label><input class="fc" id="cxUrl" value="${esc(cfg.url || '')}"></div>
+          <div class="fg"><label class="lb">Documento no Firestore</label><input class="fc" id="cxDoc" value="${esc(cfg.doc || '')}" placeholder="colecao/documento"></div>
+          <div class="fg"><label class="lb">Campo com o JSON (se houver)</label><input class="fc" id="cxJson" value="${esc(cfg.campoJson || '')}" placeholder="json"></div>
+          <div class="fg"><label class="lb">Lista de registros</label><input class="fc" id="cxLista" value="${esc(cfg.lista || '')}" placeholder="pets"></div>
+          <div class="fg"><label class="lb">Campo identificador</label><input class="fc" id="cxId" value="${esc(cfg.campoId || 'id')}"></div>
+          <div class="fg"><label class="lb">Campo de identificação (título)</label><input class="fc" id="cxTit" value="${esc(cfg.campoTitulo || '')}"></div>
+          <div class="fg"><label class="lb">Campo de descrição</label><input class="fc" id="cxDesc" value="${esc(cfg.campoDescricao || '')}"></div>
+        </div>
+        <div class="fg"><label class="lb">Configuração do Firebase do sistema (firebaseConfig)</label><textarea class="fc" id="cxFb" style="font-family:monospace;font-size:.76rem">${esc(JSON.stringify(cfg.fb || {}, null, 1))}</textarea></div>
+        <div class="fg"><label class="lb">Coleções de imagens externas (opcional)</label><input class="fc" id="cxBlobs" value="${esc((cfg.blobs || []).join(', '))}"><div class="hint">Assinaturas e fotos guardadas fora do documento principal são copiadas junto com o registro.</div></div>
+      </div></details>
+      <div style="margin-top:12px"><button class="btn out" id="cxTestar">${svg('ref')} Testar conexão</button></div>
+      <div id="cxRes"></div>` : ''}
+      ${cfg && cfg.tipo === 'manual' ? `<div class="test" style="margin-top:0">Os registros deste tipo são arquivados manualmente no <b>Acervo › Arquivar manualmente</b>, com a identificação, a data base, o local físico (caixa/prateleira) e os anexos digitalizados.</div>` : ''}
+    </div>
+    <div class="mf">${atual ? '<button class="btn out" id="cxRemover" style="margin-right:auto;color:#dc2626">Remover conexão</button>' : ''}<button class="btn out" data-a="fechar">Cancelar</button><button class="btn" id="cxSalvar">Salvar conexão</button></div>`, { largo: true });
+    m.querySelector('#cxModo').onchange = e => {
+      const v = e.target.value;
+      if (v === 'nenhum') cfg = null;
+      else if (v === 'manual') cfg = { tipo: 'manual' };
+      else if (v === 'avancado') cfg = { tipo: 'firestore', preset: '', nomeSistema: '', url: '', fb: {}, doc: '', campoJson: '', lista: '', campoId: 'id', campoTitulo: '', campoDescricao: '', campoData: '', cond: { tipo: '' }, blobs: [], automatico: true };
+      else cfg = cfgDePreset(PRESETS.find(p => p.id === v));
+      desenhar();
+    };
+    const ler = () => {
+      if (!cfg || cfg.tipo !== 'firestore') return cfg;
+      const g = id => (m.querySelector('#' + id)?.value || '').trim();
+      let fb = cfg.fb; try { fb = JSON.parse(g('cxFb').replace(/([{,]\s*)([A-Za-z_]\w*)\s*:/g, '$1"$2":').replace(/'/g, '"').replace(/,\s*}/g, '}')); } catch (e) { throw new Error('A configuração do Firebase não é um JSON válido.'); }
+      if (!fb || !fb.projectId || !fb.apiKey) throw new Error('Informe apiKey e projectId do Firebase do sistema.');
+      const n = { ...cfg, nomeSistema: g('cxNome'), url: g('cxUrl'), doc: g('cxDoc'), campoJson: g('cxJson'), lista: g('cxLista'), campoId: g('cxId') || 'id', campoTitulo: g('cxTit'), campoDescricao: g('cxDesc'),
+        campoData: g('cxData'), cond: { tipo: g('cxCondTipo'), campo: g('cxCondCampo'), valor: g('cxCondValor') }, fb, blobs: g('cxBlobs').split(',').map(s => s.trim()).filter(Boolean), automatico: m.querySelector('#cxAuto').checked };
+      if (!n.doc || n.doc.split('/').length % 2) throw new Error('Documento do Firestore inválido (use colecao/documento).');
+      if (!n.lista) throw new Error('Informe a lista de registros.');
+      if (!n.campoData) throw new Error('Informe o campo da data base da retenção.');
+      const base = PRESETS.find(p => p.id === n.preset); if (base && (base.lista !== n.lista || SISTEMAS[base.sis].doc !== n.doc)) n.preset = '';
+      return n;
+    };
+    const bt = m.querySelector('#cxTestar');
+    if (bt) bt.onclick = async () => {
+      const out = m.querySelector('#cxRes'); bt.disabled = true; out.innerHTML = '<div class="test">Lendo o sistema de origem…</div>';
+      try {
+        const c = ler(); const raw = await lerDocOrigem(c); const arr = listaDe(raw, c);
+        if (!arr) throw new Error('A lista "' + c.lista + '" não foi encontrada. Listas disponíveis: ' + Object.keys(raw).filter(k => Array.isArray(raw[k])).join(', '));
+        const its = arr.filter(x => x && typeof x === 'object').map(x => classificar(reg, c, x));
+        const cnt = k => its.filter(i => i.st === k).length;
+        const campos = new Map(); arr.slice(0, 40).forEach(x => Object.entries(x || {}).forEach(([k, v]) => { if (!campos.has(k) && paraData(v)) campos.set(k, v); }));
+        out.innerHTML = `<div class="test ok"><b>Conexão funcionando.</b> ${arr.length} registro(s) encontrados em <code>${esc(c.lista)}</code>:
+          ${cnt('vencido')} com retenção vencida, ${cnt('proximo')} vencendo em breve, ${cnt('vigente')} em retenção, ${cnt('em-uso')} em uso${cnt('sem-data') ? `, <b>${cnt('sem-data')} sem data base</b>` : ''}.
+          ${campos.size ? `<div class="sm" style="margin-top:6px">Campos de data encontrados: ${[...campos.keys()].map(k => `<code>${esc(k)}</code>`).join(', ')}</div>` : ''}
+          ${its.length ? `<table class="kv"><tr><th>Exemplo</th><td>${esc(its[0].titulo)} · data base ${fData(its[0].base)} · fim da retenção ${fData(its[0].venc)} · ${badgeSt(its[0].st)}</td></tr></table>` : ''}</div>`;
+      } catch (e) { out.innerHTML = `<div class="test er">${esc(erroMsg(e))}</div>`; }
+      bt.disabled = false;
+    };
+    m.querySelector('#cxSalvar').onclick = async () => {
+      let n; try { n = ler(); } catch (e) { toast(e.message, 'warning'); return; }
+      if (n) S.config.fontes[reg.id] = n; else delete S.config.fontes[reg.id];
+      try { await salvarConfig(); await log('conexao', { registroId: reg.id, registroCodigo: reg.code, registroNome: reg.name, detalhe: n ? (n.tipo === 'manual' ? 'Arquivamento manual' : (n.nomeSistema || n.fb.projectId) + ' › ' + n.lista + ' · data base: ' + n.campoData) : 'Conexão removida' }); }
+      catch (e) { toast('Não foi possível salvar: ' + erroMsg(e), 'error'); return; }
+      fechar(); toast('Conexão salva.', 'success');
+      await verificarRegistro(reg); render();
+    };
+    const rm = m.querySelector('#cxRemover');
+    if (rm) rm.onclick = () => { cfg = null; m.querySelector('#cxModo').value = 'nenhum'; m.querySelector('#cxSalvar').click(); };
+  };
+  desenhar();
+}
+
+// ---------- Visualização de um registro (origem ou acervo) ----------
+let REFS = {};
+function valorHtml(v, blobs, prof = 0, chave = '') {
+  if (v === null || v === undefined || v === '') return '<span class="mut">—</span>';
+  if (/Ids?$/.test(chave) && (typeof v === 'string' || typeof v === 'number') && REFS[String(v)]) return `<b>${esc(REFS[String(v)])}</b> <span class="sm mut">(${esc(v)})</span>`;
+  if (typeof v === 'boolean') return v ? 'Sim' : 'Não';
+  if (typeof v === 'number') return esc(v);
+  if (typeof v === 'string') {
+    const b = v.match(/^sstblob:([0-9a-f]{16,64})$/); if (b) v = (blobs && blobs[b[1]]) || v;
+    if (/^data:image\//.test(v)) return `<img class="sig" src="${esc(v)}" alt="">`;
+    if (/^data:/.test(v)) return `<a href="${esc(v)}" download>Baixar arquivo anexo</a>`;
+    if (/^sstblob:/.test(v)) return '<span class="mut">[imagem não encontrada na origem]</span>';
+    if (/^\d{4}-\d{2}-\d{2}(T[\d:.]+Z?)?$/.test(v)) { const d = new Date(v.length === 10 ? v + 'T00:00:00' : v); if (!isNaN(d)) return v.length === 10 ? d.toLocaleDateString('pt-BR') : d.toLocaleString('pt-BR'); }
+    if (/^https?:\/\//.test(v)) return `<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>`;
+    return esc(v).replace(/\n/g, '<br>');
+  }
+  if (prof > 4) return `<code class="sm">${esc(JSON.stringify(v).slice(0, 300))}</code>`;
+  if (Array.isArray(v)) {
+    if (!v.length) return '<span class="mut">(vazio)</span>';
+    if (v.every(x => typeof x !== 'object' || x === null)) return v.map(x => valorHtml(x, blobs, prof + 1, chave)).join(', ');
+    return v.map((x, i) => `<div style="margin:3px 0"><span class="sm mut">#${i + 1}</span>${valorHtml(x, blobs, prof + 1)}</div>`).join('');
+  }
+  return tabelaKV(v, blobs, prof + 1);
+}
+const tabelaKV = (o, blobs, prof = 0) => `<table class="kv">${Object.entries(o || {}).filter(([k]) => !k.startsWith('__')).map(([k, v]) => `<tr><th>${esc(humano(k))}</th><td>${valorHtml(v, blobs, prof, k)}</td></tr>`).join('')}</table>`;
+const metaHtml = a => `<div class="meta">
+  <div><small>Registro (Lista Mestra)</small><span><span class="code">${esc(a.registroCodigo || '—')}</span> ${esc(a.registroNome || '')}</span></div>
+  <div><small>Identificação</small><span><b>${esc(a.titulo || a.origemId || '')}</b></span></div>
+  <div><small>Origem</small><span>${a.origem === 'manual' ? 'Arquivamento manual' + (a.localFisico ? ' · 📦 ' + esc(a.localFisico) : '') : esc(a.sistema || '') + (a.lista ? ` <span class="sm mut">(${esc(a.lista)} · ${esc(a.origemId)})</span>` : '')}</span></div>
+  <div><small>Data base</small><span>${a.dataBase ? fData(paraData(a.dataBase)) : '—'}</span></div>
+  <div><small>Retenção</small><span>${esc(a.retencao || '—')}</span></div>
+  <div><small>Fim da retenção</small><span>${a.fimRetencao ? fData(paraData(a.fimRetencao)) : '—'}</span></div>
+  <div><small>Arquivado em</small><span>${fDH(a.arquivadoEm)} · ${esc(a.arquivadoPor || '')}${a.automatico ? ' (automático)' : ''}</span></div>
+  <div><small>Disposição final</small><span>${esc(a.disposicao || '—')}</span></div>
+  <div><small>Departamento / responsável</small><span>${esc([a.departamento, a.responsavel].filter(Boolean).join(' · ') || '—')}</span></div>
+  ${a.hash ? `<div style="grid-column:1/-1"><small>Assinatura de integridade (SHA-256)</small><span class="sm" style="font-family:monospace">${esc(a.hash)} · ${fBytes(a.tamanho || 0)}</span></div>` : ''}
+  ${a.eliminado ? `<div style="grid-column:1/-1"><small>Termo de eliminação</small><span>Conteúdo eliminado em ${fDH(a.eliminado.em)} por ${esc(a.eliminado.por)}. Motivo: ${esc(a.eliminado.motivo)}</span></div>` : ''}
+</div>`;
+async function abrirAcervo(a) {
+  const m = modal(`${cab('Registro no Arquivo Morto')}<div class="mbd">${metaHtml(a)}<div id="conteudo">${a.eliminado ? '' : '<p class="mut">Carregando conteúdo…</p>'}</div></div>
+    <div class="mf">${!a.eliminado ? `${ehAdmin() && a.origem === 'sistema' ? `<button class="btn out" id="vRest" style="margin-right:auto">↩ Restaurar à origem</button>` : ''}${ehAdmin() ? `<button class="btn out" id="vElim" style="color:#dc2626">Eliminar conteúdo</button>` : ''}<button class="btn out" id="vInt">Verificar integridade</button><button class="btn out" id="vJson">${svg('csv')} JSON</button><button class="btn" id="vPrint">${svg('print')} Imprimir</button>` : '<button class="btn out" data-a="fechar">Fechar</button>'}</div>`, { largo: true });
+  if (a.eliminado) return;
+  let txt = '', cont = null;
+  try { txt = await lerConteudo(a); cont = JSON.parse(txt); }
+  catch (e) { m.querySelector('#conteudo').innerHTML = `<div class="test er">Não foi possível ler o conteúdo: ${esc(erroMsg(e))}</div>`; return; }
+  REFS = cont.referencias || {};
+  const corpo = () => {
+    let h = `<div class="sec-t">Conteúdo do registro</div>${tabelaKV(cont.registro, cont.blobs)}`;
+    if (cont.anexos && cont.anexos.length) h += `<div class="sec-t">Anexos</div>${cont.anexos.map(x => `<div style="margin:6px 0">${/^data:image\//.test(x.dataUrl) ? `<img src="${esc(x.dataUrl)}" style="max-width:100%;max-height:360px;border:1px solid var(--bd);border-radius:8px;display:block;margin-bottom:4px">` : ''}<a href="${esc(x.dataUrl)}" download="${esc(x.nome)}">📎 ${esc(x.nome)}</a> <span class="sm mut">${fBytes(x.tamanho || 0)}</span></div>`).join('')}`;
+    return h;
+  };
+  m.querySelector('#conteudo').innerHTML = corpo();
+  m.querySelector('#vJson').onclick = () => baixar(`${idDoc((a.registroCodigo || 'registro') + '_' + (a.titulo || a.origemId))}.json`, JSON.stringify({ arquivoMorto: { ...a }, ...cont }, null, 2));
+  m.querySelector('#vPrint').onclick = () => imprimir(`<h1>Arquivo Morto Digital — ${esc(a.registroCodigo || '')} ${esc(a.registroNome || '')}</h1><div class="ph-sub">${esc((S.marca && S.marca.company) || EMP.empresa || '')} · impresso em ${new Date().toLocaleString('pt-BR')} por ${esc(S.perfil.name || '')}</div>${metaHtml(a)}${corpo()}`);
+  m.querySelector('#vInt').onclick = async () => {
+    try { const t = await lerConteudo(a, true), h = await sha256(t); h === a.hash ? toast('Integridade confirmada: o conteúdo é idêntico ao arquivado.', 'success', 6000) : toast('ATENÇÃO: o conteúdo não confere com a assinatura original!', 'error', 10000); }
+    catch (e) { toast(erroMsg(e), 'error'); }
+  };
+  const r = m.querySelector('#vRest');
+  if (r) r.onclick = async () => {
+    if (!(await confirmar('Restaurar à origem', `O registro <b>${esc(a.titulo)}</b> volta para <b>${esc(a.sistema)}</b> e sai do Arquivo Morto. Se a retenção já venceu, ele será transferido de novo na próxima verificação automática, a menos que a conexão esteja com a transferência automática desligada.`, { ok: 'Restaurar' }))) return;
+    try { await restaurar(a); toast('Registro restaurado ao sistema de origem.', 'success'); verificarTodas(); } catch (e) { toast(erroMsg(e), 'error', 8000); }
+  };
+  const el = m.querySelector('#vElim');
+  if (el) el.onclick = async () => {
+    const mot = await confirmar('Eliminar conteúdo (termo de eliminação)', `O conteúdo de <b>${esc(a.titulo)}</b> será apagado de forma definitiva. Ficam guardados só a identificação e o termo de eliminação (quem, quando e por quê).`, { ok: 'Eliminar definitivamente', perigo: true, campo: 'Justificativa (ex.: disposição final "Descarte Seguro" após o prazo)' });
+    if (!mot) return;
+    try { await eliminar(a, mot); toast('Conteúdo eliminado e termo registrado.', 'success'); } catch (e) { toast(erroMsg(e), 'error'); }
+  };
+}
+async function abrirOrigem(reg, it) {
+  const cfg = fonteDe(reg), m = modal(`${cab('Registro no sistema de origem')}<div class="mbd">
+    <div class="meta"><div><small>Registro</small><span><span class="code">${esc(reg.code)}</span> ${esc(reg.name)}</span></div><div><small>Identificação</small><span><b>${esc(it.titulo)}</b></span></div><div><small>Sistema</small><span>${esc(cfg.nomeSistema || '')}</span></div>
+      <div><small>Data base</small><span>${fData(it.base)}</span></div><div><small>Retenção</small><span>${esc(reg.retention)}</span></div><div><small>Fim da retenção</small><span>${fData(it.venc)} ${badgeSt(it.st)}</span></div></div>
+    <div id="conteudo"><p class="mut">Carregando…</p></div></div>
+    <div class="mf">${cfg.url ? `<a class="btn out" href="${esc(cfg.url)}" target="_blank" rel="noopener">Abrir o sistema</a>` : ''}${podeGerir() && it.st === 'vencido' ? `<button class="btn arq" id="oTr">${svg('mover')} Transferir agora</button>` : '<button class="btn out" data-a="fechar">Fechar</button>'}</div>`, { largo: true });
+  const blobs = await buscarBlobs(cfg, it.raw).catch(() => ({}));
+  try { REFS = referenciasDe(it.raw, indiceNomes(await lerDocOrigem(cfg))); } catch (e) { REFS = {}; }
+  m.querySelector('#conteudo').innerHTML = tabelaKV(it.raw, blobs);
+  const t = m.querySelector('#oTr'); if (t) t.onclick = async () => { fechar(); await transferirAgora(reg, [it]); };
+}
+async function transferirAgora(reg, itens) {
+  if (S.executando) return; S.executando = true; render();
+  try { const r = await transferir(reg, itens); if (r.ok) toast(r.ok + ' registro(s) transferido(s) para o Arquivo Morto.', 'success'); if (r.falhas) toast(r.falhas + ' falha(s). Veja o Histórico.', 'error'); }
+  finally { S.executando = false; render(); }
+}
+
+// ---------- Arquivamento manual ----------
+function modalManual() {
+  const regs = S.registros;
+  const m = modal(`${cab('Arquivar manualmente')}<div class="mbd">
+    <p class="sm mut" style="margin-top:0">Para registros físicos (digitalizados) ou de sistemas sem conexão. A retenção é calculada pelo tempo cadastrado na Lista Mestra.</p>
+    <div class="fg"><label class="lb">Tipo de registro (Lista Mestra) <span class="req">*</span></label><select class="fc" id="mnReg">${regs.map(r => `<option value="${esc(r.id)}">${esc(r.code)} · ${esc(r.name)} (${esc(r.retention || 'sem retenção')})</option>`).join('')}</select></div>
+    <div class="grid2">
+      <div class="fg"><label class="lb">Identificação <span class="req">*</span></label><input class="fc" id="mnTit" placeholder="Ex.: PET-2019/045, Ata 03/2018, Lote 12"></div>
+      <div class="fg"><label class="lb">Data base da retenção <span class="req">*</span></label><input class="fc" type="date" id="mnData"><div class="hint" id="mnFim"></div></div>
+      <div class="fg"><label class="lb">Local físico (se houver)</label><input class="fc" id="mnLocal" placeholder="Ex.: Caixa 14 · Prateleira B · Sala do arquivo"></div>
+      <div class="fg"><label class="lb">Data do documento</label><input class="fc" type="date" id="mnDoc"></div>
+    </div>
+    <div class="fg"><label class="lb">Descrição</label><textarea class="fc" id="mnDesc"></textarea></div>
+    <div class="fg"><label class="lb">Anexos (PDF, imagens…) — até 15 MB no total</label><input class="fc" type="file" id="mnArq" multiple></div>
+  </div><div class="mf"><button class="btn out" data-a="fechar">Cancelar</button><button class="btn arq" id="mnOk">${svg('acervo')} Arquivar</button></div>`);
+  const fim = () => { const r = regs.find(x => x.id === m.querySelector('#mnReg').value), d = paraData(m.querySelector('#mnData').value), v = r && somaRet(d, lerRetencao(r.retention));
+    m.querySelector('#mnFim').innerHTML = v ? `Fim da retenção: <b>${fData(v)}</b>${v > hoje0() ? ' <span style="color:var(--wa)">(ainda dentro da retenção)</span>' : ''}` : ''; };
+  m.querySelector('#mnReg').onchange = fim; m.querySelector('#mnData').onchange = fim;
+  m.querySelector('#mnOk').onclick = async () => {
+    const reg = regs.find(x => x.id === m.querySelector('#mnReg').value), tit = m.querySelector('#mnTit').value.trim(), base = paraData(m.querySelector('#mnData').value);
+    if (!reg || !tit || !base) { toast('Preencha o tipo de registro, a identificação e a data base.', 'warning'); return; }
+    const files = [...m.querySelector('#mnArq').files], total = files.reduce((s, f) => s + f.size, 0);
+    if (total > 15 * 1048576) { toast('Os anexos passam de 15 MB.', 'warning'); return; }
+    const b = m.querySelector('#mnOk'); b.disabled = true; b.textContent = 'Arquivando…';
+    try {
+      const anexos = []; for (const f of files) anexos.push({ nome: f.name, tipo: f.type, tamanho: f.size, dataUrl: await lerArquivo(f) });
+      const ret = lerRetencao(reg.retention), id = idDoc('manual__' + reg.id + '__' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
+      const registro = { identificacao: tit, dataBase: iso(base), dataDocumento: m.querySelector('#mnDoc').value || '', localFisico: m.querySelector('#mnLocal').value.trim(), descricao: m.querySelector('#mnDesc').value.trim() };
+      await gravarNoAcervo({ id, origem: 'manual', registroId: reg.id, registroCodigo: reg.code || '', registroNome: reg.name || '', departamento: reg.department || '', responsavel: reg.owner || '',
+        retencao: reg.retention || '', retencaoTexto: ret.texto, disposicao: reg.disposition || '', sistema: 'Arquivamento manual', origemId: id, titulo: tit, descricao: registro.descricao, localFisico: registro.localFisico,
+        dataBase: iso(base), fimRetencao: iso(somaRet(base, ret)), arquivadoEm: Date.now(), arquivadoPor: S.perfil.name || '', arquivadoPorUid: S.perfil.uid, automatico: false, removidoDaOrigem: true },
+        { v: 1, registro, anexos });
+      await log('manual', { registroId: reg.id, registroCodigo: reg.code, registroNome: reg.name, titulo: tit, detalhe: anexos.length ? anexos.length + ' anexo(s)' : '' });
+      fechar(); toast('Registro arquivado.', 'success');
+    } catch (e) { toast(erroMsg(e), 'error', 8000); b.disabled = false; b.textContent = 'Arquivar'; }
+  };
+}
+
+// ---------- Impressão e CSV ----------
+function imprimir(html) { $('#printArea').innerHTML = html; setTimeout(() => window.print(), 50); }
+function imprimirAcervo() {
+  const l = itensAcervo();
+  imprimir(`<h1>Arquivo Morto Digital — Relatório do acervo</h1><div class="ph-sub">${esc((S.marca && S.marca.company) || EMP.empresa || '')} · ${l.length} registro(s) · impresso em ${new Date().toLocaleString('pt-BR')} por ${esc(S.perfil.name || '')}</div>
+  <table><thead><tr><th>Código</th><th>Registro</th><th>Identificação</th><th>Origem</th><th>Data base</th><th>Retenção</th><th>Fim da retenção</th><th>Arquivado em</th><th>Por</th><th>Situação</th></tr></thead><tbody>
+  ${l.map(a => `<tr><td>${esc(a.registroCodigo)}</td><td>${esc(a.registroNome)}</td><td>${esc(a.titulo)}</td><td>${esc(a.origem === 'manual' ? 'Manual' + (a.localFisico ? ' · ' + a.localFisico : '') : a.sistema)}</td><td>${a.dataBase ? fData(paraData(a.dataBase)) : ''}</td><td>${esc(a.retencao)}</td><td>${a.fimRetencao ? fData(paraData(a.fimRetencao)) : ''}</td><td>${fDH(a.arquivadoEm)}</td><td>${esc(a.arquivadoPor)}</td><td>${a.eliminado ? 'Eliminado' : 'Guardado'}</td></tr>`).join('')}</tbody></table>`);
+}
+function csvAcervo() {
+  const l = itensAcervo(), c = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const linhas = [['Código', 'Registro', 'Identificação', 'Descrição', 'Origem', 'Local físico', 'Data base', 'Retenção', 'Fim da retenção', 'Disposição', 'Arquivado em', 'Arquivado por', 'Situação', 'SHA-256'].map(c).join(';')]
+    .concat(l.map(a => [a.registroCodigo, a.registroNome, a.titulo, a.descricao, a.origem === 'manual' ? 'Manual' : a.sistema, a.localFisico, a.dataBase, a.retencao, a.fimRetencao, a.disposicao, fDH(a.arquivadoEm), a.arquivadoPor, a.eliminado ? 'Eliminado' : 'Guardado', a.hash].map(c).join(';')));
+  baixar('arquivo_morto_' + iso(new Date()) + '.csv', '﻿' + linhas.join('\r\n'), 'text/csv;charset=utf-8');
+}
+
+/* ---------- Eventos ---------- */
+document.addEventListener('click', async e => {
+  const nav = e.target.closest('[data-nav]');
+  if (nav && !e.target.closest('[data-a]')) { S.view = nav.dataset.nav; if (nav.dataset.f) S.filtros.st = nav.dataset.f; S.sel.clear(); document.body.classList.remove('menu'); render(); window.scrollTo(0, 0); return; }
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a, id = b.dataset.id;
+  const achar = k => { const [rid, iid] = k.split('|'); const reg = S.registros.find(r => r.id === rid), o = S.origem.get(rid); return { reg, it: o && o.itens.find(i => i.id === iid) }; };
+  if (a === 'fechar') fechar();
+  else if (a === 'verificar') verificarTodas();
+  else if (a === 'transferirTudo') { const n = contagens().venc; if (await confirmar('Transferir para o Arquivo Morto', `<b>${n}</b> registro(s) com retenção vencida serão copiados para o Arquivo Morto, conferidos e retirados dos sistemas de origem.`, { ok: 'Transferir' })) transferirVencidos(); }
+  else if (a === 'transferirReg') { const reg = S.registros.find(r => r.id === id), n = (S.origem.get(id)?.itens || []).filter(i => i.st === 'vencido'); if (reg && await confirmar('Transferir para o Arquivo Morto', `<b>${n.length}</b> registro(s) de <b>${esc(reg.code)} · ${esc(reg.name)}</b> serão copiados, conferidos e retirados do sistema de origem.`, { ok: 'Transferir' })) transferirAgora(reg, n); }
+  else if (a === 'transferir1') { const { reg, it } = achar(id); if (reg && it && await confirmar('Transferir para o Arquivo Morto', `<b>${esc(it.titulo)}</b> será copiado para o Arquivo Morto e retirado de <b>${esc(fonteDe(reg).nomeSistema)}</b>.`, { ok: 'Transferir' })) transferirAgora(reg, [it]); }
+  else if (a === 'transferirSel') {
+    const grupos = new Map(); for (const k of S.sel) { const { reg, it } = achar(k); if (reg && it && it.st === 'vencido') { if (!grupos.has(reg.id)) grupos.set(reg.id, { reg, its: [] }); grupos.get(reg.id).its.push(it); } }
+    const n = [...grupos.values()].reduce((s, g) => s + g.its.length, 0);
+    if (n && await confirmar('Transferir selecionados', `<b>${n}</b> registro(s) serão copiados para o Arquivo Morto e retirados da origem.`, { ok: 'Transferir' })) { for (const g of grupos.values()) await transferirAgora(g.reg, g.its); S.sel.clear(); render(); }
+  }
+  else if (a === 'conectar') { const reg = S.registros.find(r => r.id === id); if (reg) modalConectar(reg); }
+  else if (a === 'verFila') { S.view = 'fila'; S.filtros.reg = id; S.filtros.st = ''; render(); }
+  else if (a === 'verOrigem') { const { reg, it } = achar(id); if (reg && it) abrirOrigem(reg, it); }
+  else if (a === 'abrir') { const x = S.acervo.get(id); if (x) abrirAcervo(x); }
+  else if (a === 'manual') { if (!S.registros.length) toast('Cadastre os registros na Lista Mestra primeiro.', 'warning'); else modalManual(); }
+  else if (a === 'limparF') { S.filtros.qf = ''; S.filtros.reg = ''; S.filtros.st = ''; render(); }
+  else if (a === 'limparA') { S.filtros.qa = ''; S.filtros.ra = ''; S.filtros.ano = ''; S.filtros.el = ''; render(); }
+  else if (a === 'csv') csvAcervo();
+  else if (a === 'imprimirAcervo') imprimirAcervo();
+});
+let _dt = null;
+document.addEventListener('input', e => {
+  const t = e.target, k = { qf: 'qf', qa: 'qa', qh: 'qh' }[t.id]; if (!k) return;
+  S.filtros[k] = t.value; clearTimeout(_dt); _dt = setTimeout(() => { const pos = t.selectionStart; render(); const n = document.getElementById(t.id); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } }, 220);
+});
+document.addEventListener('change', async e => {
+  const t = e.target;
+  const map = { fReg: 'reg', fSt: 'st', fRa: 'ra', fAno: 'ano', fEl: 'el' };
+  if (map[t.id]) { S.filtros[map[t.id]] = t.value; render(); return; }
+  if (t.dataset.sel) { t.checked ? S.sel.add(t.dataset.sel) : S.sel.delete(t.dataset.sel); render(); return; }
+  if (t.id === 'selAll') { itensFila().filter(x => x.i.st === 'vencido').forEach(x => { const k = x.reg.id + '|' + x.i.id; t.checked ? S.sel.add(k) : S.sel.delete(k); }); render(); return; }
+  if (t.id === 'cAuto' || t.id === 'cAviso') {
+    if (t.id === 'cAuto') S.config.auto = t.checked; else S.config.avisoDias = Math.max(1, Math.min(730, +t.value || 90));
+    try { await salvarConfig(); await log('config', { detalhe: t.id === 'cAuto' ? 'Transferência automática ' + (t.checked ? 'ligada' : 'desligada') : 'Aviso de vencimento: ' + S.config.avisoDias + ' dias' }); toast('Configuração salva.', 'success'); }
+    catch (x) { toast(erroMsg(x), 'error'); }
+    for (const o of S.origem.values()) o.itens.forEach(i => { const reg = S.registros.find(r => r.id === i.regId); if (reg) Object.assign(i, classificar(reg, fonteDe(reg), i.raw)); });
+    render();
+  }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#mb')) fechar(); });
+$('#menuBtn').onclick = () => document.body.classList.toggle('menu');
+$('#darkBtn').onclick = () => { const d = document.body.classList.toggle('dark'); try { localStorage.setItem('am:dark', d ? '1' : '0'); } catch (e) {} };
+$('#logoutBtn').onclick = async () => { parar(); try { await S.F.signOut(S.F.auth); } catch (e) {} };
+// mesmo service worker da Lista Mestra (escopo /listamestra/): funciona offline e permite instalar como app
+if ('serviceWorker' in navigator && location.protocol === 'https:' && location.pathname.startsWith('/listamestra/')) navigator.serviceWorker.register('/listamestra/sw.js', { scope: '/listamestra/' }).catch(() => {});
+
+iniciar();
+</script>
+</body>
+</html>

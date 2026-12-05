@@ -1,0 +1,19 @@
+{
+  "id": "/listamestra/arquivo-morto/",
+  "name": "Arquivo Morto Digital",
+  "short_name": "Arquivo Morto",
+  "description": "Arquivo Morto Digital: recebe os registros dos sistemas quando termina o tempo de retenção cadastrado na Lista Mestra. © Partner Sistemas Modulares.",
+  "lang": "pt-BR",
+  "start_url": "/listamestra/arquivo-morto/?source=pwa",
+  "scope": "/listamestra/arquivo-morto/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
