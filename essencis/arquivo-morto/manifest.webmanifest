@@ -1,0 +1,19 @@
+{
+  "id": "/listamestra/essencis/arquivo-morto/",
+  "name": "Arquivo Morto Digital · Essencis",
+  "short_name": "Arquivo Morto Essencis",
+  "description": "Arquivo Morto Digital da Catarinense Engenharia Ambiental (Essencis): recebe os registros dos sistemas quando termina o tempo de retenção cadastrado na Lista Mestra. © Partner Sistemas Modulares.",
+  "lang": "pt-BR",
+  "start_url": "/listamestra/essencis/arquivo-morto/?source=pwa",
+  "scope": "/listamestra/essencis/arquivo-morto/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "../../arquivo-morto/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "../../arquivo-morto/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../../arquivo-morto/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

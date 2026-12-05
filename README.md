@@ -34,6 +34,24 @@ Para uma nova empresa: criar o projeto (Firestore + Authentication por e-mail/se
 `eguilherme88-wq.github.io`), publicar `firestore.rules`, adicionar a entrada em `EMPRESAS` e copiar a pasta
 `essencis/` com o novo nome (ajustando nome e endereços do manifesto).
 
+## Arquivo Morto Digital
+
+Endereços: **/listamestra/arquivo-morto/** (Partner) e **/listamestra/essencis/arquivo-morto/** (Essencis).
+Usa o mesmo projeto Firebase e o mesmo login da Lista Mestra da empresa.
+
+- Lê os registros do **Controle de Registros** (tempo de retenção e disposição final).
+- Cada tipo de registro é **conectado** ao sistema onde é gerado (ex.: *PETs* do Sistema SST). A conexão é sugerida
+  pelo *Local de Armazenamento* cadastrado (`…/sistema-sst/#pagina=ec-pets`).
+- Para cada registro: **data base + tempo de retenção = fim da retenção**. Vencido, o registro é copiado para o
+  acervo (coleções `arquivo_morto` e `arquivo_conteudo`, em partes de até 700 KB), a cópia é conferida pela
+  assinatura SHA-256 e só então ele sai do sistema de origem. No sistema de origem fica a marca `arquivoMorto`
+  (o Sistema SST a respeita ao salvar, para que uma tela antiga não traga o registro de volta).
+- Transferência automática: ao abrir o Arquivo Morto (Administrador ou Master) e a cada 30 minutos com ele aberto.
+- Arquivamento manual (registros físicos digitalizados), restauração à origem e eliminação com termo (Administrador),
+  histórico de auditoria (`arquivo_log`), impressão e CSV.
+- **Regras**: depois de atualizar este repositório, publique de novo o `firestore.rules` no console do Firebase de
+  cada projeto (as regras do Arquivo Morto estão no fim do arquivo).
+
 ## Instalar como app
 
 Abra o endereço da empresa no Chrome ou no Edge e clique em **Instalar app** (no iPhone/iPad: Safari › Compartilhar ›

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arquivo Morto Digital · Essencis</title>
+<meta name="theme-color" content="#0f172a">
+<link rel="icon" type="image/svg+xml" href="../../arquivo-morto/icon.svg">
+<link rel="apple-touch-icon" href="../../arquivo-morto/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<!-- Arquivo Morto Digital da Catarinense Engenharia Ambiental (Essencis): usa o projeto Firebase
+     partner-listamestra-essencis (mesmo login da Lista Mestra Essencis). Esta página só carrega o app
+     principal (../../arquivo-morto/index.html); o app reconhece a empresa pelo endereço. © Partner Sistemas Modulares. -->
+</head>
+<body style="margin:0;background:#0f172a;color:#e2e8f0;font:15px system-ui,Segoe UI,Arial,sans-serif">
+<p id="carregando" style="padding:32px;text-align:center">Carregando Arquivo Morto Digital…</p>
+<script>
+(async()=>{
+  try{
+    const r=await fetch('../../arquivo-morto/index.html',{cache:'no-store'});const html=await r.text();
+    if(!r.ok||!html.includes('EMPRESAS'))throw new Error('copia');
+    document.open();document.write(html.replace(/<head>/i,'<head><base href="../../arquivo-morto/">'));document.close();
+  }catch(e){const p=document.getElementById('carregando');if(p)p.textContent='Não foi possível carregar o sistema. Verifique a internet e tente de novo.';}
+})();
+</script>
+</body>
+</html>
