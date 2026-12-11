@@ -2,7 +2,7 @@
    Isolamento: escopo /listamestra/, caches com prefixo próprio e nenhuma
    interferência em caches ou requisições de outros apps do mesmo domínio. */
 const APP_PREFIX = 'listamestra-';
-const CACHE_VERSION = 'v16';
+const CACHE_VERSION = 'v17';
 const CACHE_NAME = APP_PREFIX + CACHE_VERSION;
 const SCOPE = self.registration.scope; // ex.: https://eguilherme88-wq.github.io/listamestra/
 
@@ -17,7 +17,8 @@ const PRECACHE = [
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
-  './icons/favicon-32.png'
+  './icons/favicon-32.png',
+  './icons/partner-logo-branca.png'
 ];
 
 self.addEventListener('install', (event) => {

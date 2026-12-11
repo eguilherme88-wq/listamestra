@@ -196,6 +196,26 @@
             width: var(--sidebar-collapsed-width);
         }
 
+        .sidebar-partner-logo {
+            padding: 0.85rem 1rem 0.6rem;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            flex-shrink: 0;
+        }
+
+        .sidebar-partner-logo img {
+            height: 40px;
+            width: auto;
+            max-width: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+        .app-shell.sidebar-collapsed .sidebar-partner-logo {
+            display: none;
+        }
+
         .sidebar-top {
             min-height: 64px;
             padding: 0.75rem 0.9rem;
@@ -1475,6 +1495,9 @@
 
         <!-- MENU LATERAL RETRÁTIL -->
         <aside class="sidebar" id="sidebar" aria-label="Navegação lateral">
+            <div class="sidebar-partner-logo">
+                <img src="./icons/partner-logo-branca.png" alt="Partner Sistemas Modulares">
+            </div>
             <div class="sidebar-top">
                 <div class="sidebar-brand">
                     <div class="sidebar-brand-badge" id="sidebarBrandBadge" aria-hidden="true">
