@@ -197,11 +197,9 @@
         }
 
         .sidebar-partner-logo {
-            padding: 0.85rem 1rem 0.6rem;
             display: flex;
             align-items: center;
             justify-content: flex-start;
-            flex-shrink: 0;
         }
 
         .sidebar-partner-logo img {
@@ -1495,22 +1493,9 @@
 
         <!-- MENU LATERAL RETRÁTIL -->
         <aside class="sidebar" id="sidebar" aria-label="Navegação lateral">
-            <div class="sidebar-partner-logo">
-                <img src="./icons/partner-logo-branca.png" alt="Partner Sistemas Modulares">
-            </div>
             <div class="sidebar-top">
-                <div class="sidebar-brand">
-                    <div class="sidebar-brand-badge" id="sidebarBrandBadge" aria-hidden="true">
-                        <svg class="svg-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                            <polyline points="14 2 14 8 20 8"></polyline>
-                            <polyline points="9 15 11 17 15 13"></polyline>
-                        </svg>
-                    </div>
-                    <div class="sidebar-brand-text">
-                        <strong id="sidebarOrgTitle">SGQ • ISO 9001</strong>
-                        <span>Lista Mestra</span>
-                    </div>
+                <div class="sidebar-brand sidebar-partner-logo">
+                    <img src="./icons/partner-logo-branca.png" alt="Partner Sistemas Modulares">
                 </div>
                 <button type="button" class="sidebar-collapse-btn" id="btnCollapseSidebar" onclick="toggleSidebarCollapse()" title="Recolher ou expandir menu lateral" aria-label="Recolher ou expandir menu lateral">
                     <svg class="svg-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -2175,16 +2160,6 @@
                                 <div class="form-group" id="cfgLogoGroup" style="display:none;">
                                     <label>Logomarcas por perfil <span style="font-weight:400;opacity:.7;">(somente Administrador)</span></label>
                                     <div class="lm-logo-block">
-                                        <div class="lm-logo-title">Login do Administrador</div>
-                                        <div class="lm-logo-row">
-                                            <div class="lm-logo-preview" id="cfgLogoPreview-admin">Sem logo</div>
-                                            <label class="btn btn-outline" style="cursor:pointer;">Enviar imagem
-                                                <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" style="display:none;" onchange="uploadCompanyLogo(this,'admin')">
-                                            </label>
-                                            <button type="button" class="btn btn-outline" id="cfgLogoRemove-admin" onclick="removeCompanyLogo('admin')">Remover</button>
-                                        </div>
-                                    </div>
-                                    <div class="lm-logo-block">
                                         <div class="lm-logo-title">Login Master e Usuário</div>
                                         <div class="lm-logo-row">
                                             <div class="lm-logo-preview" id="cfgLogoPreview-user">Sem logo</div>
@@ -2194,7 +2169,7 @@
                                             <button type="button" class="btn btn-outline" id="cfgLogoRemove-user" onclick="removeCompanyLogo('user')">Remover</button>
                                         </div>
                                     </div>
-                                    <div class="lm-logo-hint">PNG, JPG, WEBP ou SVG. Cada logo aparece no menu, nos relatórios impressos e na tela de login — ao digitar o usuário, a tela de login mostra a logo do perfil dele. Salvas junto com os dados (inclusive no backup JSON).</div>
+                                    <div class="lm-logo-hint">PNG, JPG, WEBP ou SVG. A logo aparece nos relatórios impressos e na tela de login. Salvas junto com os dados (inclusive no backup JSON).</div>
                                 </div>
                                 <div style="padding-top:0.2rem;">
                                     <button type="submit" class="btn btn-primary">Salvar Configurações</button>
@@ -3981,7 +3956,7 @@
 
         function applySettingsToDOM() {
             const label = `${db.settings.company} • ${db.settings.standard}`;
-            document.getElementById('sidebarOrgTitle').textContent = db.settings.company;
+            const orgTitle = document.getElementById('sidebarOrgTitle'); if (orgTitle) orgTitle.textContent = db.settings.company;
             document.getElementById('pageSubheading').textContent = label;
             document.getElementById('footerCompanyText').textContent = label;
             document.getElementById('printCompanyLabel').textContent = label;
@@ -4007,7 +3982,7 @@
             return out;
         }
         function getLogoFor(target){ migrateLegacyLogo(); return (db && db.settings) ? validLogo(db.settings[logoKey(target)]) : ''; }
-        function roleTarget(role){ return role === 'admin' ? 'admin' : 'user'; }
+        function roleTarget(role){ return 'user'; }
         // Logo do usuário logado (usada no menu e na impressão)
         function getCompanyLogo(){ return currentUser ? getLogoFor(roleTarget(currentUser.role)) : getLogoFor('user'); }
         // Na tela de login: mostra a logo do perfil do usuário digitado (padrão: Master/Usuário)
